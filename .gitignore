@@ -1,0 +1,14 @@
+node_modules/
+.npm-cache/
+dist/
+data/
+backups/
+.env
+.env.local
+*.log
+.env.*
+!.env.example
+.codex/
+.agents/
+.md
+*.png

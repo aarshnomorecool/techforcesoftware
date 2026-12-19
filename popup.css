@@ -1,0 +1,737 @@
+.printDocument,
+.pagebar[hidden],
+.fitGrid [hidden] {
+  display: none !important;
+}
+@media screen {
+  dialog.overlay:not([open]) {
+    display: none;
+  }
+  dialog.overlay[open] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    border: 0;
+    background: white;
+    color: var(--ink);
+    padding: 0;
+    min-height: 0;
+    max-height: none;
+    max-width: none;
+    width: min(1080px, calc(100vw - 40px));
+    height: fit-content;
+    overflow: visible;
+    box-shadow: 0 18px 75px #081d2b40;
+    border-radius: 18px;
+    outline: none;
+  }
+  dialog.overlay::backdrop {
+    background: rgba(19, 38, 47, 0.48);
+    backdrop-filter: blur(3px);
+  }
+  dialog.overlay:has(.withPhoto) {
+    width: min(1030px, calc(100vw - 40px));
+  }
+  dialog.overlay:has(
+      form[data-module="Review"],
+      form[data-module="Departments"],
+      form[data-module="WhatsApp"]
+    ) {
+    width: min(740px, calc(100vw - 40px));
+  }
+  .overlay .recordPanel,
+  .overlay > form {
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: inherit;
+    background: white;
+    box-shadow: none;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .overlay .popupHead.line {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 21px 26px;
+    border-bottom: 1px solid var(--edge);
+  }
+  .popupHead .headText {
+    flex: 1;
+    min-width: 0;
+  }
+  .popupHead .headText h2 {
+    font-weight: 600;
+    font-size: 22px;
+    margin: 2px 0 0;
+    line-height: 1.25;
+    letter-spacing: -0.6px;
+    outline: none;
+  }
+  .overlay .popupHead small {
+    margin: 0;
+    color: #46625f;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .moduleIcon {
+    display: grid;
+    place-items: center;
+    color: #116558;
+    background: #e6f6f1;
+    border: 1px solid #cceae1;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    flex: none;
+  }
+  .moduleIcon svg {
+    width: 25px;
+    height: 25px;
+  }
+  .overlay button,
+  .overlay a {
+    min-height: 39px;
+    justify-content: center;
+    gap: 8px;
+  }
+  .overlay .popupHead button {
+    padding: 9px 11px;
+    flex: none;
+  }
+  .statePill {
+    border-radius: 22px;
+    background: #e6f7f0;
+    border: 1px solid #c6ebdf;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    color: #125c4d;
+  }
+  .statePill:before {
+    content: "";
+    height: 7px;
+    width: 7px;
+    background: currentColor;
+    border-radius: 50%;
+  }
+  .statePill.danger {
+    color: #aa3037;
+    background: #fff1f0;
+    border-color: #f6cecb;
+  }
+  .statePill.warning {
+    color: #8b500d;
+    background: #fff6df;
+    border-color: #f6dfad;
+  }
+  .recordLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding: 24px 26px;
+    align-items: start;
+  }
+  .withPhoto .recordLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 29%);
+  }
+  .recordFacts {
+    min-width: 0;
+  }
+  .facts {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .withPhoto .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fact {
+    background: #f6f8f9;
+    border: 1px solid #e6ebed;
+    padding: 14px 16px;
+    border-radius: 11px;
+    min-width: 0;
+  }
+  .fact.full {
+    grid-column: 1/-1;
+  }
+  .fact > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #50616f;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .fact > span svg {
+    width: 16px;
+    height: 16px;
+    color: #26786e;
+  }
+  .fact > div {
+    margin-top: 7px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: pre-wrap;
+    line-height: 1.4;
+  }
+  .fact.full > div {
+    font-weight: 400;
+    font-size: 14px;
+  }
+  .fact.full b {
+    float: right;
+  }
+  .attachment {
+    border-radius: 12px;
+    border: 1px solid #c9e3dd;
+    background: #f0f9f6;
+    padding: 14px;
+    color: #165b51;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .attachTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .photoOpen {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    background: white;
+    min-height: 120px;
+    padding: 12px;
+    border: 1px solid #d9e8e4;
+  }
+  .photoOpen img {
+    max-height: min(22dvh, 184px);
+    margin: 0;
+    object-fit: contain;
+  }
+  .photoOpen svg {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    color: var(--teal);
+  }
+  .photoChoice {
+    display: flex;
+    gap: 6px;
+  }
+  .photoChoice button[aria-pressed="true"] {
+    background: var(--teal);
+    color: white;
+  }
+  .zoomPhoto {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 18px;
+  }
+  .zoomPhoto img {
+    max-height: calc(100dvh - 250px);
+    max-width: 100%;
+    margin: 0;
+    object-fit: contain;
+  }
+  .recordTotals {
+    padding: 10px 26px 16px;
+    color: var(--muted);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .recordTotals strong {
+    color: var(--teal);
+  }
+  .overlay .popupFoot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f8fafb;
+    padding: 15px 26px;
+    border-radius: 0 0 18px 18px;
+    border-top: 1px solid var(--edge);
+    justify-content: flex-end;
+  }
+  .overlay .popupFoot > small {
+    margin: 0 auto 0 0;
+  }
+  .popupFoot > .actions {
+    margin: 0;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .overlay .editRecord {
+    order: 10;
+    min-width: 104px;
+  }
+  .overlay .submit {
+    margin: 0;
+    min-width: 115px;
+  }
+  .overlay .popupFoot:has(.actions > :nth-child(5)) > small {
+    display: none;
+  }
+  .overlay form > p,
+  .overlay .error,
+  .overlay .validation:not(:empty) {
+    margin: 12px 25px 0;
+    padding: 8px 12px;
+    color: #285b55;
+    background: var(--mint);
+    font-size: 13px;
+    border-radius: 7px;
+  }
+  .overlay .error,
+  .overlay .validation:not(:empty) {
+    background: #fff1f0;
+    color: #a0292c;
+    margin: 0 24px 12px;
+  }
+  .overlay [aria-invalid="true"] {
+    border-color: #bd303e;
+  }
+  .overlay .fields.fitGrid {
+    position: relative;
+    padding: 0;
+    margin: 20px 26px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 18px;
+  }
+  .overlay .fields > div {
+    min-width: 0;
+    grid-column: auto;
+  }
+  .overlay .fields > div:only-child,
+  .overlay .fields .permissionSummary {
+    grid-column: 1/-1;
+  }
+  .overlay .fields label {
+    margin: 0 0 5px;
+    font-size: 13px;
+  }
+  .overlay .fields :is(input:not([type="checkbox"]), select, textarea) {
+    padding: 9px 10px;
+    border-color: #cdd7de;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .overlay .fields :is(input, select, textarea):focus {
+    outline: 2px solid #259884;
+    outline-offset: 1px;
+  }
+  .overlay .fields textarea {
+    min-height: 0;
+    height: 70px;
+    resize: none;
+    display: block;
+  }
+  .overlay .fields [data-type="image"] img {
+    width: 48px;
+    height: 40px;
+    object-fit: contain;
+    float: left;
+    margin: 0 8px 0 0;
+    border: 1px solid var(--edge);
+    border-radius: 5px;
+  }
+  .overlay .fields [data-type="image"]:has(img) input {
+    width: calc(100% - 56px);
+  }
+  .overlay .fields [type="file"] {
+    font-size: 12px;
+  }
+  .overlay .fields [type="file"]::file-selector-button {
+    color: var(--teal);
+    font-weight: 600;
+    background: white;
+    border: none;
+    cursor: pointer;
+  }
+  .overlay .fields [data-type="permissions"],
+  .overlay .fields .permissionGrid,
+  .overlay .fields [data-type="delivery"],
+  .overlay .fields [data-type="items"],
+  .overlay .fields .products {
+    display: contents;
+  }
+  .overlay [data-type="permissions"] > label,
+  .overlay [data-type="items"] > label,
+  .overlay [data-type="delivery"] > label,
+  .overlay .products > small,
+  .overlay .products > p {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .overlay .fields .permissionGrid label {
+    background: #f4f9f8;
+    border: 1px solid #dae9e6;
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin: 0;
+    height: 100%;
+  }
+  .overlay .permissionGrid label:has(:checked) {
+    color: #0d5e52;
+    background: #e9f8f3;
+    border-color: #99d7c4;
+  }
+  .overlay .fields .products > .product {
+    display: grid;
+    grid-column: 1/-1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(250px, 1fr) 40px;
+    align-items: end;
+    position: relative;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .overlay .product > .line {
+    display: contents;
+  }
+  .overlay .product > .line strong,
+  .overlay .product > small {
+    display: none;
+  }
+  .overlay .product > .line button {
+    grid-column: 4;
+    grid-row: 1;
+    width: 38px;
+  }
+  .overlay .product .qtyGrid {
+    gap: 8px;
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .overlay .product .qtyGrid strong {
+    padding: 10px 0;
+  }
+  .overlay .product:has([aria-label="Dispatch from"]) {
+    grid-template-columns: 1fr 1fr 1fr minmax(230px, 1.35fr) 38px;
+  }
+  .overlay .product:has([aria-label="Dispatch from"]) .qtyGrid {
+    grid-column: 4;
+  }
+  .overlay .product:has([aria-label="Dispatch from"]) > .line button {
+    grid-column: 5;
+  }
+  .overlay .product label {
+    margin: 0;
+  }
+  .overlay .products > .actions,
+  .overlay .products > button {
+    grid-column: 1/-1;
+    margin: 0;
+    justify-self: start;
+  }
+  .pagebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: #52636f;
+    margin-top: 10px;
+  }
+  .overlay form > .pagebar {
+    margin: 0 26px 14px;
+  }
+  .overlay .pagebar button {
+    min-height: 32px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .overlay button:disabled {
+    cursor: not-allowed;
+  }
+  @media (max-height: 760px), (max-width: 850px) {
+    .overlay .popupHead.line {
+      padding: 12px 18px;
+      gap: 9px;
+    }
+    .popupHead .headText h2 {
+      font-size: 19px;
+    }
+    .overlay .popupFoot {
+      padding: 11px 18px;
+    }
+    .recordLayout {
+      padding: 16px 18px;
+      gap: 12px;
+    }
+    .facts {
+      gap: 9px;
+    }
+    .fact {
+      padding: 10px 12px;
+    }
+    .fact > div {
+      font-size: 14px;
+      margin-top: 5px;
+    }
+    .overlay .fields.fitGrid {
+      margin: 14px 18px;
+      gap: 10px;
+    }
+    .overlay .fields :is(input:not([type="checkbox"]), select, textarea) {
+      padding: 7px 8px;
+    }
+    .overlay .fields label {
+      font-size: 12px;
+    }
+  }
+  @media (max-width: 900px) {
+    .overlay .fields.fitGrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .overlay .fields .products > .product,
+    .overlay .fields .products > .product:has([aria-label="Dispatch from"]) {
+      grid-template-columns: 1fr 1fr 38px;
+    }
+    .overlay .fields .product .qtyGrid {
+      grid-column: 1/-1;
+      grid-row: auto;
+    }
+    .overlay .fields .product > .line button {
+      grid-column: 3;
+      grid-row: 1;
+    }
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .overlay .popupFoot > small,
+    .printBtn span {
+      display: none;
+    }
+  }
+  @media (max-width: 680px) {
+    dialog.overlay[open],
+    dialog.overlay:has(.withPhoto) {
+      width: calc(100vw - 20px);
+    }
+    .withPhoto .recordLayout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .attachment {
+      padding: 8px;
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      align-items: center;
+      gap: 6px;
+    }
+    .photoOpen {
+      grid-row: 1/3;
+      grid-column: 2;
+      padding: 4px;
+    }
+    .photoOpen img {
+      height: 80px;
+    }
+    .photoOpen svg {
+      height: 14px;
+      bottom: 2px;
+      right: 3px;
+    }
+    .moduleIcon {
+      display: none;
+    }
+    .overlay .popupHead.line {
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px;
+    }
+    .popupHead .headText {
+      min-width: 105px;
+    }
+    .popupHead .headText h2 {
+      font-size: 16px;
+    }
+    .overlay .popupHead button {
+      padding: 8px;
+    }
+    .statePill {
+      font-size: 11px;
+      padding: 4px 7px;
+    }
+    .statePill:before {
+      display: none;
+    }
+    .overlay .popupFoot {
+      padding: 10px 12px;
+      gap: 6px;
+    }
+    .popupFoot > .actions {
+      gap: 6px;
+    }
+    .overlay .popupFoot :is(a, button) {
+      padding: 8px;
+      font-size: 12px;
+      min-width: 0;
+    }
+    .recordLayout {
+      padding: 12px;
+    }
+    .fact {
+      padding: 9px;
+    }
+    .fact > span {
+      font-size: 11px;
+    }
+    .fact > div {
+      font-size: 13px;
+    }
+    .overlay .fields.fitGrid {
+      margin: 12px;
+      gap: 9px;
+    }
+    .overlay [data-type="area"],
+    .overlay [data-type="image"],
+    .overlay [data-type="gps"],
+    .overlay .fields [data-type="datetime-local"] {
+      grid-column: 1/-1;
+    }
+    .overlay .product label {
+      min-width: 0;
+    }
+    .overlay .fields textarea {
+      height: 52px;
+    }
+    .overlay .fields .products > .product {
+      padding: 8px;
+      gap: 6px;
+    }
+    .overlay form > .pagebar {
+      margin: 0 12px 10px;
+    }
+  }
+  @media (max-height: 510px) {
+    .overlay .popupHead.line,
+    .overlay .popupFoot {
+      padding: 6px 12px;
+    }
+    .overlay .fields.fitGrid,
+    .overlay form > .pagebar {
+      margin: 6px 12px;
+    }
+    .recordLayout {
+      padding: 8px;
+    }
+    .photoOpen img {
+      max-height: 78px;
+    }
+    .attachment {
+      padding: 6px;
+      gap: 5px;
+    }
+    .overlay form > p:not(.error) {
+      display: none;
+    }
+    .overlay .pagebar button {
+      min-height: 27px;
+    }
+    .pagebar {
+      margin-top: 4px;
+    }
+  }
+}
+@media print {
+  dialog.overlay[open] {
+    display: none !important;
+    position: static;
+    overflow: visible;
+    max-height: none;
+    max-width: none;
+    height: auto;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    background: white;
+    border: none;
+  }
+  dialog.overlay::backdrop {
+    display: none;
+  }
+  .recordPanel {
+    display: none !important;
+  }
+  .printDocument {
+    display: block !important;
+    margin: 0;
+    width: 100%;
+    box-shadow: none;
+    break-inside: auto;
+  }
+}
+@media screen and (min-width: 950px) {
+  .recordPanel[data-module="Quotes"] .facts {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.6fr);
+  }
+  .recordPanel:is([data-module="Quotes"], [data-module="Challans"]) .fact.full {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    align-items: center;
+  }
+  .recordPanel:is([data-module="Quotes"], [data-module="Challans"])
+    .fact.full
+    > div {
+    margin: 0;
+  }
+  .overlay form[data-module="Team"] .fields.fitGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+  .overlay form[data-module="Team"] .fields .permissionGrid label {
+    padding: 5px 8px;
+    line-height: 1.25;
+  }
+  .overlay form[data-module="Team"] .fields label {
+    margin-bottom: 3px;
+  }
+  .overlay form[data-module="Team"] .fields .permissionGrid label {
+    margin-bottom: 0;
+  }
+  .overlay .recordFacts .fact.full {
+    padding-block: 8px;
+  }
+  .overlay .recordFacts .fact.full > div {
+    margin-top: 3px;
+  }
+}
+@media screen and (max-height: 510px) {
+  .overlay .fields.fitGrid {
+    gap: 6px 10px;
+  }
+  .overlay .fields .products > .product {
+    padding: 5px 8px;
+    gap: 4px 8px;
+  }
+  .overlay .fields .product label {
+    font-size: 11px;
+  }
+  .overlay .fields .product :is(input:not([type="checkbox"]), select) {
+    padding: 5px;
+    margin-top: 2px;
+  }
+  .overlay .fields .product > .line button {
+    min-height: 30px;
+  }
+  .overlay .recordTotals {
+    padding: 0 15px 6px;
+  }
+}

@@ -1,0 +1,226 @@
+.wfGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 14px;
+  padding: 16px;
+  background: #f6f8fa;
+}
+.wfGrid.pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wfGrid.thirds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wfGrid.follow {
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+.wfGrid.stack {
+  display: block;
+  padding: 0;
+  background: white;
+}
+.wfCard {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px #23484207;
+  overflow: hidden;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.wfCard > b,
+.wfCard b {
+  font-size: 20px;
+  color: #145f54;
+}
+.wfCard h3,
+.follow h3,
+.reportForm h3 {
+  margin: 4px 0 12px;
+}
+.wfCard button,
+.wfScroll button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.follow .wfCard {
+  margin-bottom: 10px;
+  padding: 10px;
+}
+.thirds .wfCard button,
+.wfGrid button.summary,
+.wfScroll button.summary {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 5px;
+  border: none;
+  padding: 8px 0;
+  border-radius: 0;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+.thirds .wfCard button {
+  border-top: 1px solid var(--edge);
+}
+.stack .wfCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  border-radius: 0;
+  box-shadow: none;
+  border-width: 1px 0 0;
+  padding: 6px 18px;
+}
+.wfTabs,
+.wfActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wfTabs {
+  padding: 12px 16px;
+}
+.wfActions {
+  padding: 5px;
+  flex-shrink: 0;
+}
+.wfTabs button[aria-pressed="true"],
+.wfTabs b {
+  background: #e8f6f2;
+  color: #145f54;
+  border-color: #97d4c7;
+}
+.wfTabs b {
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.wfActions :is(input, select) {
+  width: auto;
+}
+.wfScroll {
+  overflow: auto;
+}
+.wfScroll table,
+.shared table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.wfScroll :is(td, th),
+.shared td {
+  padding: 12px;
+  text-align: left;
+  border-top: 1px solid var(--edge);
+  min-width: 82px;
+}
+.wfScroll th {
+  background: #f6f8fa;
+  color: #526070;
+  font-size: 12px;
+}
+.wfScroll td:first-child {
+  min-width: 145px;
+}
+.wfScroll tr:hover {
+  background: #f6fbfa;
+}
+.wfEmpty,
+.timeline details {
+  padding: 16px;
+  color: #516070;
+}
+.timeline summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.timeline details {
+  border-top: 1px solid var(--edge);
+}
+.seen,
+.seen svg {
+  color: #1374bf !important;
+}
+.wfCard progress {
+  accent-color: #176859;
+  max-width: 100%;
+}
+.shared {
+  background: white;
+  max-width: 900px;
+  margin: 3vh auto;
+  padding: 4vw;
+}
+.shared img {
+  max-width: 160px;
+}
+.reportForm label {
+  display: flex;
+  gap: 10px;
+  padding: 7px;
+  align-items: center;
+}
+.reportForm input[type="checkbox"],
+.products input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #176859;
+}
+.stockSwitch .wfTabs {
+  justify-content: flex-end;
+  padding-top: 0;
+}
+.wfActions svg {
+  width: 17px;
+  height: 17px;
+}
+.wfActions[title] {
+  color: #798897;
+}
+.printReports {
+  display: none;
+}
+@media (max-width: 850px) {
+  .wfGrid.thirds,
+  .wfGrid.pairs {
+    grid-template-columns: 1fr;
+  }
+  .stack .wfCard {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wfActions {
+    flex-shrink: 1;
+  }
+}
+@media print {
+  body:has(.printReports) #root {
+    display: none !important;
+  }
+  .printReports {
+    display: block;
+  }
+  .printReports .wfScroll {
+    overflow: visible;
+  }
+  .printReports :is(th, td) {
+    min-width: 0 !important;
+    font-size: 9px;
+    padding: 3px;
+    overflow-wrap: anywhere;
+  }
+}
+.followDate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wfScroll .followDate button {
+  color: #16665b;
+  padding: 5px 8px;
+  font-size: 12px;
+}

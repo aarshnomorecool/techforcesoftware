@@ -1,0 +1,32 @@
+{
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource/inter": "^5.3.2",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "express": "^5.3.0",
+    "lucide-react": "^1.94.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc && vite build",
+    "start": "tsx server.ts",
+    "demo": "tsx server.ts --demo",
+    "test": "tsx verify.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}

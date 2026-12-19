@@ -1,0 +1,79 @@
+.products {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.product {
+  background: #f7faf9;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  min-width: 0;
+}
+.product > .line {
+  margin-bottom: 6px;
+}
+.product button {
+  padding: 6px;
+}
+.product input,
+.product select,
+.products > label select {
+  display: block;
+  margin-top: 4px;
+}
+.product input:read-only {
+  background: #eff3f3;
+  color: #546674;
+}
+.qtyGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.qtyGrid strong {
+  display: block;
+  padding: 13px 0;
+  color: var(--teal);
+}
+.actorBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff1ce;
+  color: #754108;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.actorBar button {
+  color: #754108;
+}
+.deliveryTable {
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.deliveryTable td,
+.deliveryTable th {
+  padding: 7px;
+  border-bottom: 1px solid var(--edge);
+}
+.deliveryTable th:first-child {
+  width: 55%;
+}
+@media (max-width: 600px) {
+  .product {
+    padding: 9px;
+  }
+  .qtyGrid {
+    gap: 5px;
+  }
+  .product input {
+    padding-inline: 6px;
+  }
+}

@@ -1,0 +1,258 @@
+aside .analyticsNav {
+  margin: auto 10px 8px;
+  width: calc(100% - 20px);
+  flex: none;
+}
+.analyticsNav + .collapse {
+  margin-top: 0;
+}
+.permissionSummary,
+.permissionGrid {
+  background: #f4faf8;
+  padding: 12px;
+  border-radius: 10px;
+}
+.permissionGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.fields .permissionGrid label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 400;
+  cursor: pointer;
+}
+.permissionGrid input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.reports {
+  --in: #198778;
+  --out: #e49945;
+}
+.period {
+  margin-top: 20px;
+}
+.period select {
+  width: auto;
+  font-size: 13px;
+}
+.reportStats,
+.pieGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
+  gap: 14px;
+}
+.reportStats section {
+  margin-top: 12px;
+  padding: 17px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.reportStats svg {
+  float: right;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border-radius: 7px;
+  background: var(--mint);
+  color: var(--teal);
+}
+.reportStats b {
+  display: block;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  color: var(--ink);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.reportStats b.negative {
+  color: #b44a3d;
+}
+.keys,
+.keys span,
+.readout,
+.legendRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.keys,
+.readout {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.keys i,
+.legendRow i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--in);
+}
+.plotArea {
+  display: flex;
+  height: 215px;
+  margin: 26px 0 6px;
+  overflow-x: auto;
+}
+.axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 195px;
+  margin-top: -2px;
+  text-align: right;
+  font-size: 11px;
+  width: 52px;
+  flex: none;
+  padding-right: 10px;
+  color: var(--muted);
+}
+.bars {
+  display: flex;
+  flex: 1;
+  background: repeating-linear-gradient(
+    to bottom,
+    #e9eef0 0 1px,
+    transparent 1px 45px
+  );
+  height: 181px;
+  margin-top: 5px;
+}
+.bars button {
+  display: block;
+  flex: 1;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  min-width: 53px;
+  font-weight: 400;
+  background: transparent;
+  font-size: 11px;
+  color: var(--muted);
+}
+.bars button[aria-pressed="true"],
+.bars button:hover {
+  background: #1888770a;
+  color: var(--teal);
+  font-weight: 600;
+}
+.bars button div {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+  height: 180px;
+  margin-bottom: 7px;
+}
+.bars i {
+  width: min(32%, 32px);
+  background: var(--in);
+  border-radius: 4px 4px 0 0;
+}
+.reports .out {
+  background: var(--out);
+}
+.readout {
+  background: #f5f8f9;
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.readout b,
+.readout strong,
+.legendRow b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.readout b {
+  margin-left: 5px;
+}
+.pieGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(415px, 100%), 1fr));
+}
+.pieBody {
+  display: grid;
+  grid-template-columns: 145px 1fr;
+  align-items: center;
+  gap: 20px;
+  margin-top: 15px;
+  min-height: 155px;
+}
+.ring,
+.ring > div {
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  aspect-ratio: 1;
+}
+.ring > div {
+  background: white;
+  width: 110px;
+  font-size: 13px;
+}
+.ring small {
+  margin: 0;
+}
+.legendRow {
+  padding: 7px 0;
+  border-bottom: 1px solid #f1f3f6;
+}
+.legendRow:last-child {
+  border: none;
+}
+.legendRow b {
+  margin-left: auto;
+}
+.legendRow small {
+  margin: 0;
+  min-width: 32px;
+  text-align: right;
+}
+@media (max-width: 620px) {
+  .pieBody,
+  .permissionGrid {
+    grid-template-columns: 1fr;
+  }
+  .ring {
+    width: 145px;
+    margin: auto;
+  }
+  .reportStats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reportStats section {
+    padding: 10px;
+  }
+  .reportStats svg {
+    display: none;
+  }
+  .reportStats b {
+    font-size: 16px;
+  }
+  .readout {
+    gap: 8px;
+  }
+  .flow {
+    padding: 12px;
+  }
+  .axis {
+    width: 40px;
+  }
+  .bars button {
+    min-width: 44px;
+  }
+  .bars button span {
+    font-size: 10px;
+  }
+  .reports .period {
+    gap: 5px;
+  }
+}

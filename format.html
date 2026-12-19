@@ -1,0 +1,2858 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Era Solution | HVAC & Pumping CRM</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Reports & Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* Custom scrollbar for Kanban board */
+        .kanban-scroll::-webkit-scrollbar {
+            height: 8px;
+            width: 6px;
+        }
+
+        .kanban-scroll::-webkit-scrollbar-track {
+            background: #e5e7eb;
+            border-radius: 8px;
+        }
+
+        .kanban-scroll::-webkit-scrollbar-thumb {
+            background: #9ca3af;
+            border-radius: 8px;
+        }
+
+        .kanban-scroll::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #printable-doc,
+            #printable-doc * {
+                visibility: visible;
+            }
+
+            #printable-doc {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="text-slate-800 antialiased overflow-x-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Main Layout Wrapper -->
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar"
+            class="bg-slate-900 text-white w-64 flex-shrink-0 flex flex-col transition-all duration-300 fixed md:static inset-y-0 left-0 z-40 -translate-x-full md:translate-x-0">
+            <!-- Brand Header -->
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                        NE
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base tracking-tight leading-tight">New Era Solution</h1>
+                        <p class="text-[11px] text-cyan-400 font-medium">HVAC & Pumping CRM</p>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-white p-2">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+                <p class="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-2 mb-1">Sales &
+                    Operations</p>
+                <button onclick="switchTab('pipeline')" id="nav-pipeline"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-blue-600 text-white transition">
+                    <i class="fas fa-columns w-5 text-center"></i> Lead Pipeline
+                </button>
+                <button onclick="switchTab('orders')" id="nav-orders"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-file-contract w-5 text-center"></i> SO / PO / WO
+                </button>
+                <button onclick="switchTab('billing')" id="nav-billing"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-file-invoice-dollar w-5 text-center"></i> Quotation & Tax Invoice
+                </button>
+                <button onclick="switchTab('challan')" id="nav-challan"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-truck-loading w-5 text-center"></i> Delivery Challan
+                </button>
+                <button onclick="switchTab('inventory')" id="nav-inventory"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-boxes w-5 text-center"></i> Inventory & Stock
+                    <span class="ml-auto bg-amber-500 text-slate-950 font-bold text-[10px] px-1.5 py-0.5 rounded-full"
+                        id="low-stock-badge">1</span>
+                </button>
+
+                <p class="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-5 mb-1">Service,
+                    Team & Catalog</p>
+                <button onclick="switchTab('employees')" id="nav-employees"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-users-cog w-5 text-center"></i> Employees & Engineers
+                </button>
+                <button onclick="switchTab('warranty')" id="nav-warranty"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-shield-alt w-5 text-center"></i> Warranty & HSN/SAC
+                </button>
+                <button onclick="switchTab('complaints')" id="nav-complaints"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-headset w-5 text-center"></i> Complaints & AMC
+                    <span class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full"
+                        id="complaint-badge">2</span>
+                </button>
+                <button onclick="switchTab('amc')" id="nav-amc"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-calendar-check w-5 text-center"></i> AMC & Service Scheduler
+                    <span class="ml-auto bg-purple-500 text-white text-xs px-2 py-0.5 rounded-full"
+                        id="amc-due-badge">2</span>
+                </button>
+                <button onclick="switchTab('reports')" id="nav-reports"
+                    class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fas fa-chart-pie w-5 text-center"></i> Reports & Analytics
+                </button>
+            </nav>
+
+            <!-- Product Categories Footer -->
+            <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+                <p class="text-[11px] text-slate-400 mb-2 font-medium">Core Solutions:</p>
+                <div class="flex flex-wrap gap-1.5">
+                    <span class="text-[10px] bg-slate-800 text-cyan-300 px-2 py-0.5 rounded-md">Air Condition</span>
+                    <span class="text-[10px] bg-slate-800 text-orange-300 px-2 py-0.5 rounded-md">Heat Pump</span>
+                    <span class="text-[10px] bg-slate-800 text-blue-300 px-2 py-0.5 rounded-md">Recirculation
+                        Pump</span>
+                    <span class="text-[10px] bg-slate-800 text-indigo-300 px-2 py-0.5 rounded-md">Pressure Pump</span>
+                    <span class="text-[10px] bg-slate-800 text-teal-300 px-2 py-0.5 rounded-md">Cold Storage</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+            <!-- Top Header -->
+            <header
+                class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 z-30">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()"
+                        class="md:hidden text-slate-600 hover:text-slate-900 p-2 rounded-lg bg-slate-100">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2 id="page-title" class="text-lg sm:text-xl font-bold text-slate-800">Lead Pipeline</h2>
+                        <p class="text-xs text-slate-500 hidden sm:block">End-to-end tracking from Lead to Material
+                            Dispatch & Reminders</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Quick Search Input -->
+                    <div class="relative hidden lg:block">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="global-search" oninput="handleGlobalSearch(this.value)"
+                            placeholder="Search client, lead or product..."
+                            class="pl-8 pr-3 py-1.5 bg-slate-100 border border-transparent focus:bg-white focus:border-blue-500 rounded-xl text-xs w-56 outline-none transition">
+                    </div>
+
+                    <!-- Quick WhatsApp Blast Button -->
+                    <button
+                        onclick="openWhatsAppModal('General Update', '+91 98230 00000', 'Hello from New Era Solution! Checking in on your HVAC/Pump requirement.')"
+                        class="hidden sm:flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-xl text-xs font-semibold transition">
+                        <i class="fab fa-whatsapp text-base text-emerald-600"></i> WhatsApp Quick Send
+                    </button>
+
+                    <!-- Notification Bell -->
+                    <div class="relative">
+                        <button onclick="toggleNotifications()"
+                            class="relative p-2.5 text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                            <i class="fas fa-bell text-lg"></i>
+                            <span id="notif-dot"
+                                class="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white"></span>
+                        </button>
+                        <!-- Notification Dropdown -->
+                        <div id="notif-dropdown"
+                            class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50">
+                            <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                                <span class="font-bold text-sm text-slate-800">Notifications & Reminders</span>
+                                <button onclick="clearNotifications()"
+                                    class="text-xs text-blue-600 hover:underline">Mark all read</button>
+                            </div>
+                            <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add New Lead CTA -->
+                    <button onclick="openNewLeadModal()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-2 transition">
+                        <i class="fas fa-plus"></i> <span class="hidden sm:inline">New Lead</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Views Container -->
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+
+                <!-- ==================== 1. LEAD PIPELINE VIEW ==================== -->
+                <section id="view-pipeline" class="space-y-4">
+                    <!-- Top Quick KPI Strip -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div
+                            class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                            <div
+                                class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                                <i class="fas fa-funnel-dollar"></i></div>
+                            <div>
+                                <p class="text-[11px] font-medium text-slate-500">Pipeline Value</p>
+                                <p id="kpi-pipeline-val" class="text-sm sm:text-base font-extrabold text-slate-900">₹0
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                            <div
+                                class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                                <i class="fas fa-hard-hat"></i></div>
+                            <div>
+                                <p class="text-[11px] font-medium text-slate-500">Site Visits Logged</p>
+                                <p id="kpi-visits-count" class="text-sm sm:text-base font-extrabold text-slate-900">0
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                            <div
+                                class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                                <i class="fas fa-truck"></i></div>
+                            <div>
+                                <p class="text-[11px] font-medium text-slate-500">Challans Dispatched</p>
+                                <p id="kpi-challan-count" class="text-sm sm:text-base font-extrabold text-slate-900">1
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                            <div
+                                class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
+                                <i class="fas fa-exclamation-triangle"></i></div>
+                            <div>
+                                <p class="text-[11px] font-medium text-slate-500">Low Stock Alerts</p>
+                                <p id="kpi-low-stock" class="text-sm sm:text-base font-extrabold text-rose-600">1 Item
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div
+                        class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-semibold text-slate-500 mr-1">Filter Product:</span>
+                            <button onclick="filterPipeline('ALL')"
+                                class="filter-chip active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All
+                                Solutions</button>
+                            <button onclick="filterPipeline('Air Condition')"
+                                class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Air
+                                Condition</button>
+                            <button onclick="filterPipeline('Heat Pump')"
+                                class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Heat
+                                Pump</button>
+                            <button onclick="filterPipeline('Recirculation Pump')"
+                                class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Recirculation
+                                Pump</button>
+                            <button onclick="filterPipeline('Pressure Pump')"
+                                class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Pressure
+                                Pump</button>
+                            <button onclick="filterPipeline('Cold Storage')"
+                                class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Cold
+                                Storage</button>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="text-xs font-medium text-slate-500">
+                                Total Pipeline Value: <span id="pipeline-total-val"
+                                    class="text-slate-900 font-bold text-sm">₹0</span>
+                            </div>
+                            <!-- Board / List View Toggle -->
+                            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                                <button onclick="setPipelineView('board')" id="btn-view-board"
+                                    class="px-3 py-1 rounded-lg text-xs font-bold bg-white shadow text-blue-600 flex items-center gap-1.5 transition">
+                                    <i class="fas fa-columns"></i> Board
+                                </button>
+                                <button onclick="setPipelineView('list')" id="btn-view-list"
+                                    class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
+                                    <i class="fas fa-list"></i> List
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6-Stage Kanban Board -->
+                    <div id="kanban-board"
+                        class="flex gap-4 overflow-x-auto pb-4 kanban-scroll min-h-[calc(100vh-230px)]">
+                        <!-- Stages injected dynamically by JS -->
+                    </div>
+
+                    <!-- Lead Pipeline List / Table View -->
+                    <div id="pipeline-list-view"
+                        class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr
+                                        class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                                        <th class="p-4">Lead ID & Client</th>
+                                        <th class="p-4">Product Solution</th>
+                                        <th class="p-4">Pipeline Stage</th>
+                                        <th class="p-4">Site Visit & Requirement</th>
+                                        <th class="p-4">Deal Value</th>
+                                        <th class="p-4 text-right">Quick Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pipeline-list-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 2. SO / PO / WO MANAGEMENT VIEW ==================== -->
+                <section id="view-orders" class="hidden space-y-5">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Order Management (SO / PO / WO)</h3>
+                            <p class="text-xs text-slate-500">Manage Sales Orders, Vendor Purchase Orders, and Site
+                                Installation Work Orders</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openCreateOrderModal('SO')"
+                                class="px-3 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700">+
+                                Sales Order (SO)</button>
+                            <button onclick="openCreateOrderModal('PO')"
+                                class="px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700">+
+                                Purchase Order (PO)</button>
+                            <button onclick="openCreateOrderModal('WO')"
+                                class="px-3 py-2 bg-amber-600 text-white rounded-xl text-xs font-semibold hover:bg-amber-700">+
+                                Work Order (WO)</button>
+                        </div>
+                    </div>
+
+                    <!-- Orders Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr
+                                        class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                                        <th class="p-4">Doc ID & Type</th>
+                                        <th class="p-4">Client / Vendor</th>
+                                        <th class="p-4">Equipment / Scope</th>
+                                        <th class="p-4">HSN/SAC</th>
+                                        <th class="p-4">Amount</th>
+                                        <th class="p-4">Status</th>
+                                        <th class="p-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 3. QUOTATION & TAX INVOICE VIEW ==================== -->
+                <section id="view-billing" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Left Configurator -->
+                        <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 class="font-bold text-slate-800 text-sm">Document Builder</h3>
+                                <div class="flex bg-slate-100 p-1 rounded-xl">
+                                    <button onclick="setDocType('QUOTATION')" id="btn-doc-quote"
+                                        class="px-3 py-1 rounded-lg text-xs font-bold bg-white shadow text-blue-600">Quotation</button>
+                                    <button onclick="setDocType('TAX INVOICE')" id="btn-doc-inv"
+                                        class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600">Tax
+                                        Invoice</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 text-sm">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Select Client /
+                                        Lead</label>
+                                    <select id="doc-client-select" onchange="updateDocPreview()"
+                                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                                        <!-- Populated from leads -->
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Customer
+                                            GSTIN</label>
+                                        <input type="text" id="doc-gstin" value="27AABCN4829L1Z5"
+                                            oninput="updateDocPreview()"
+                                            class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Place of
+                                            Supply</label>
+                                        <input type="text" id="doc-pos" value="27-Maharashtra"
+                                            oninput="updateDocPreview()"
+                                            class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                                    </div>
+                                </div>
+
+                                <!-- Add Line Item -->
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                                    <p class="text-xs font-bold text-slate-700">Add Equipment / Service Line</p>
+                                    <select id="doc-item-preset" onchange="fillItemPreset()"
+                                        class="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white">
+                                        <option value="0">VRF Air Conditioning System (HSN 8415)</option>
+                                        <option value="1">Commercial Heat Pump 500LPH (HSN 8418)</option>
+                                        <option value="2">Hot Water Recirculation Pump (HSN 8413)</option>
+                                        <option value="3">Hydro-Pneumatic Pressure Pump (HSN 8413)</option>
+                                        <option value="4">Modular Cold Storage Room (HSN 8418)</option>
+                                        <option value="5">Installation & Commissioning (SAC 9987)</option>
+                                    </select>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <input type="number" id="doc-item-qty" value="1" min="1" placeholder="Qty"
+                                            class="border border-slate-300 rounded-lg p-2 text-xs">
+                                        <input type="number" id="doc-item-rate" value="245000" placeholder="Rate ₹"
+                                            class="border border-slate-300 rounded-lg p-2 text-xs">
+                                    </div>
+                                    <button onclick="addDocItem()"
+                                        class="w-full bg-slate-900 text-white py-2 rounded-lg text-xs font-semibold hover:bg-slate-800">+
+                                        Add Line Item</button>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2 pt-2">
+                                <button onclick="window.print()"
+                                    class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                                    <i class="fas fa-print"></i> Print / Save PDF
+                                </button>
+                                <button onclick="shareDocOnWhatsApp()"
+                                    class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                                    <i class="fab fa-whatsapp text-sm"></i> Send on WhatsApp
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right Live A4 Preview -->
+                        <div class="lg:col-span-7">
+                            <div id="printable-doc"
+                                class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-md space-y-6">
+                                <!-- Header -->
+                                <div
+                                    class="flex flex-wrap justify-between items-start border-b-2 border-slate-800 pb-4 gap-4">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span
+                                                class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm">NE</span>
+                                            <h2 class="text-xl font-extrabold text-slate-900">NEW ERA SOLUTION</h2>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-1">Air Condition • Heat Pump • Recirculation
+                                            & Pressure Pumps • Cold Storage</p>
+                                        <p class="text-xs text-slate-500">GSTIN: 27AAFCN9912K1Z8 | Plot 42, MIDC Hingna
+                                            Road, Nagpur</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span id="preview-doc-badge"
+                                            class="inline-block bg-blue-600 text-white font-bold px-3 py-1 rounded-md text-sm tracking-wide">QUOTATION</span>
+                                        <p id="preview-doc-no" class="text-xs font-bold text-slate-700 mt-1.5">Doc #:
+                                            NES/2026-084</p>
+                                        <p class="text-xs text-slate-500">Date: 16 Dec 2026</p>
+                                    </div>
+                                </div>
+
+                                <!-- Client Details -->
+                                <div class="grid grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-xl text-xs">
+                                    <div>
+                                        <p class="text-slate-400 font-semibold uppercase text-[10px]">Billed To:</p>
+                                        <p id="preview-client-name" class="font-bold text-slate-900 text-sm mt-0.5">
+                                            Radisson Blu Hotel</p>
+                                        <p id="preview-client-phone" class="text-slate-600">+91 98231 45678</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-slate-400 font-semibold uppercase text-[10px]">Tax Details:</p>
+                                        <p class="text-slate-700 mt-0.5">GSTIN: <span id="preview-gstin"
+                                                class="font-semibold">27AABCN4829L1Z5</span></p>
+                                        <p class="text-slate-700">State: <span id="preview-pos"
+                                                class="font-semibold">27-Maharashtra</span></p>
+                                    </div>
+                                </div>
+
+                                <!-- Items Table -->
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse text-xs">
+                                        <thead>
+                                            <tr class="bg-slate-800 text-white">
+                                                <th class="p-2.5 rounded-tl-lg">#</th>
+                                                <th class="p-2.5">Description</th>
+                                                <th class="p-2.5 text-center">HSN/SAC</th>
+                                                <th class="p-2.5 text-center">Qty</th>
+                                                <th class="p-2.5 text-right">Rate</th>
+                                                <th class="p-2.5 text-right">GST (18%)</th>
+                                                <th class="p-2.5 text-right rounded-tr-lg">Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="preview-items-body" class="divide-y divide-slate-200">
+                                            <!-- Populated via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Totals -->
+                                <div class="flex justify-end">
+                                    <div class="w-64 space-y-1.5 text-xs">
+                                        <div class="flex justify-between text-slate-600">
+                                            <span>Taxable Subtotal:</span>
+                                            <span id="preview-subtotal" class="font-semibold">₹0</span>
+                                        </div>
+                                        <div class="flex justify-between text-slate-600">
+                                            <span>CGST (9%) + SGST (9%):</span>
+                                            <span id="preview-gst" class="font-semibold">₹0</span>
+                                        </div>
+                                        <div
+                                            class="flex justify-between text-sm font-extrabold text-slate-900 border-t border-slate-300 pt-2">
+                                            <span>Grand Total:</span>
+                                            <span id="preview-grandtotal" class="text-blue-600">₹0</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Footer -->
+                                <div
+                                    class="border-t border-slate-200 pt-4 flex justify-between items-end text-[11px] text-slate-500">
+                                    <div>
+                                        <p class="font-bold text-slate-700">Terms & Warranty:</p>
+                                        <p>1. Standard OEM Warranty covered upon card upload.</p>
+                                        <p>2. 50% Advance with SO, 50% prior to Material Dispatch.</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-bold text-slate-800">For New Era Solution</p>
+                                        <p class="mt-4 text-slate-400">Authorized Signatory</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 3B. DELIVERY CHALLAN (AUTO INVENTORY DEDUCTION) VIEW ==================== -->
+                <section id="view-challan" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Delivery Challan Form -->
+                        <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                                <div
+                                    class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                    <i class="fas fa-truck-loading"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">Generate Delivery Challan (DC)</h3>
+                                    <p class="text-[11px] text-emerald-600 font-semibold">Auto-deducts dispatched
+                                        quantity from Warehouse Inventory</p>
+                                </div>
+                            </div>
+
+                            <form onsubmit="createDeliveryChallan(event)" class="space-y-3 text-sm">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Select Client /
+                                        Site</label>
+                                    <select id="dc-client-select"
+                                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                                        <!-- Populated from leads -->
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle / LR
+                                            No.</label>
+                                        <input type="text" id="dc-vehicle" required placeholder="MH-31-CB-4412"
+                                            class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Dispatched
+                                            By</label>
+                                        <select id="dc-employee"
+                                            class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-white">
+                                            <!-- Populated from employees -->
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Inventory Item Picker -->
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-bold text-slate-700">Select Inventory Product to
+                                            Dispatch</span>
+                                        <span id="dc-stock-hint" class="text-[11px] font-bold text-blue-600">In Stock:
+                                            --</span>
+                                    </div>
+                                    <select id="dc-inv-item" onchange="updateDcStockHint()"
+                                        class="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white">
+                                        <!-- Populated from inventory -->
+                                    </select>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Dispatch
+                                                Qty</label>
+                                            <input type="number" id="dc-qty" value="1" min="1" required
+                                                class="w-full border border-slate-300 rounded-lg p-2 text-xs font-bold">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Serial /
+                                                Batch No.</label>
+                                            <input type="text" id="dc-serial" placeholder="SN-2026-881"
+                                                class="w-full border border-slate-300 rounded-lg p-2 text-xs">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="flex items-center gap-2 bg-emerald-50 p-2.5 rounded-xl border border-emerald-100">
+                                    <input type="checkbox" id="dc-update-stage" checked
+                                        class="rounded text-emerald-600">
+                                    <label for="dc-update-stage" class="text-xs font-medium text-slate-700">Move lead
+                                        automatically to <strong>5. Material Dispatch</strong></label>
+                                </div>
+
+                                <button type="submit"
+                                    class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-2">
+                                    <i class="fas fa-check-double"></i> Issue Challan & Deduct Stock
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Delivery Challan Ledger & Live Stock Impact -->
+                        <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">Issued Delivery Challans (Stock
+                                        Deducted Log)</h3>
+                                    <p class="text-xs text-slate-500">Every challan automatically updates warehouse
+                                        stock in real time</p>
+                                </div>
+                                <span class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-full"
+                                    id="dc-total-badge">Total Challans: 1</span>
+                            </div>
+
+                            <div id="challan-list" class="space-y-3">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 4. WARRANTY CARD UPLOAD & HSN/SAC VIEW ==================== -->
+                <section id="view-warranty" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Warranty Upload Card -->
+                        <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                                <div
+                                    class="w-9 h-9 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">Upload Equipment Warranty Card</h3>
+                                    <p class="text-xs text-slate-500">Attach serial numbers & warranty PDF/Image for
+                                        dispatch</p>
+                                </div>
+                            </div>
+
+                            <form onsubmit="handleWarrantyUpload(event)" class="space-y-3 text-sm">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Customer / Project
+                                        Name</label>
+                                    <input type="text" id="war-client" required placeholder="e.g. Orange City Hospital"
+                                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Product
+                                            Category</label>
+                                        <select id="war-product"
+                                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                                            <option>Air Condition</option>
+                                            <option>Heat Pump</option>
+                                            <option>Recirculation Pump</option>
+                                            <option>Pressure Pump</option>
+                                            <option>Cold Storage</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Machine Serial
+                                            No.</label>
+                                        <input type="text" id="war-serial" required placeholder="SN-NES-99281"
+                                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Warranty Expiry
+                                        Date</label>
+                                    <input type="date" id="war-expiry" required value="2028-12-16"
+                                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                                </div>
+
+                                <!-- File Dropzone -->
+                                <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-blue-500 transition bg-slate-50 cursor-pointer"
+                                    onclick="document.getElementById('war-file').click()">
+                                    <input type="file" id="war-file" accept=".pdf,.jpg,.jpeg,.png" class="hidden"
+                                        onchange="updateFileLabel(this)">
+                                    <i class="fas fa-file-shield text-2xl text-blue-500 mb-1"></i>
+                                    <p id="war-file-label" class="text-xs font-semibold text-slate-700">Click to select
+                                        Warranty Card (PDF / JPG / PNG)</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Max size 10MB • Auto-syncs with
+                                        Customer WhatsApp</p>
+                                </div>
+
+                                <button type="submit"
+                                    class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm transition">
+                                    <i class="fas fa-check-circle mr-1"></i> Save & Register Warranty Card
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Registered Warranties & HSN/SAC Master -->
+                        <div class="lg:col-span-7 space-y-6">
+                            <!-- Registered Warranty List -->
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                                <h3 class="font-bold text-slate-800 text-sm mb-3">Uploaded Warranty Cards Vault</h3>
+                                <div id="warranty-list" class="space-y-2.5">
+                                    <!-- Populated via JS -->
+                                </div>
+                            </div>
+
+                            <!-- HSN / SAC Code Directory -->
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                                <div class="flex justify-between items-center mb-3">
+                                    <h3 class="font-bold text-slate-800 text-sm">HSN & SAC Master Directory (GST Ready)
+                                    </h3>
+                                    <span
+                                        class="text-[11px] bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full font-semibold">18%
+                                        / 28% GST Slab</span>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs border-collapse">
+                                        <thead>
+                                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                                <th class="p-2.5">Code</th>
+                                                <th class="p-2.5">Type</th>
+                                                <th class="p-2.5">Category / Description</th>
+                                                <th class="p-2.5 text-right">GST %</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <tr>
+                                                <td class="p-2.5 font-bold text-blue-600">8415</td>
+                                                <td class="p-2.5"><span
+                                                        class="bg-slate-100 px-2 py-0.5 rounded">HSN</span></td>
+                                                <td class="p-2.5">Air Conditioning Machines (Split, Ductable, VRF)</td>
+                                                <td class="p-2.5 text-right font-semibold">28% / 18%</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-2.5 font-bold text-blue-600">8418</td>
+                                                <td class="p-2.5"><span
+                                                        class="bg-slate-100 px-2 py-0.5 rounded">HSN</span></td>
+                                                <td class="p-2.5">Heat Pumps & Cold Storage Refrigeration Units</td>
+                                                <td class="p-2.5 text-right font-semibold">18%</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-2.5 font-bold text-blue-600">8413</td>
+                                                <td class="p-2.5"><span
+                                                        class="bg-slate-100 px-2 py-0.5 rounded">HSN</span></td>
+                                                <td class="p-2.5">Recirculation Pumps & Hydro-Pneumatic Pressure Pumps
+                                                </td>
+                                                <td class="p-2.5 text-right font-semibold">18%</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-2.5 font-bold text-purple-600">9987</td>
+                                                <td class="p-2.5"><span
+                                                        class="bg-purple-50 text-purple-700 px-2 py-0.5 rounded">SAC</span>
+                                                </td>
+                                                <td class="p-2.5">HVAC & Pump Installation, Commissioning & AMC</td>
+                                                <td class="p-2.5 text-right font-semibold">18%</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 5. COMPLAINTS & SERVICE TICKETS VIEW ==================== -->
+                <section id="view-complaints" class="hidden space-y-5">
+                    <div
+                        class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Service Complaints & Breakdown Tickets</h3>
+                            <p class="text-xs text-slate-500">Assign technicians and notify clients directly via
+                                WhatsApp</p>
+                        </div>
+                        <button onclick="openNewComplaintModal()"
+                            class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Log New Complaint
+                        </button>
+                    </div>
+
+                    <div id="complaints-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Populated via JS -->
+                    </div>
+                </section>
+
+                <!-- ==================== 5A. AMC & ANNUAL MAINTENANCE SCHEDULER VIEW ==================== -->
+                <section id="view-amc" class="hidden space-y-6">
+                    <!-- AMC Summary Strip -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div
+                            class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3.5">
+                            <div
+                                class="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg">
+                                <i class="fas fa-file-signature"></i></div>
+                            <div>
+                                <p class="text-xs font-medium text-slate-500">Active Annual Contracts</p>
+                                <p id="amc-active-count" class="text-lg font-extrabold text-slate-900">3 Contracts</p>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3.5">
+                            <div
+                                class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg">
+                                <i class="fas fa-bell"></i></div>
+                            <div>
+                                <p class="text-xs font-medium text-slate-500">Upcoming / Due Services</p>
+                                <p id="amc-upcoming-count" class="text-lg font-extrabold text-amber-600">2 Due Soon</p>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3.5">
+                            <div
+                                class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                                <i class="fas fa-rupee-sign"></i></div>
+                            <div>
+                                <p class="text-xs font-medium text-slate-500">Annual AMC Contract Value</p>
+                                <p id="amc-total-rev" class="text-lg font-extrabold text-emerald-700">₹1,37,000</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Left: Schedule New AMC Contract -->
+                        <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                                <div
+                                    class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                                    <i class="fas fa-calendar-plus"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">Create AMC & Auto-Schedule</h3>
+                                    <p class="text-[11px] text-slate-500">Generates recurring preventive maintenance
+                                        reminders</p>
+                                </div>
+                            </div>
+
+                            <form onsubmit="createAmcContract(event)" class="space-y-3 text-sm">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Client / Facility
+                                        Name</label>
+                                    <input type="text" id="amc-client" required placeholder="e.g. Radisson Blu Hotel"
+                                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp
+                                            No.</label>
+                                        <input type="text" id="amc-phone" required placeholder="+91 98231 45678"
+                                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Equipment</label>
+                                        <select id="amc-product"
+                                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                                            <option>Air Condition</option>
+                                            <option>Heat Pump</option>
+                                            <option>Recirculation Pump</option>
+                                            <option>Pressure Pump</option>
+                                            <option>Cold Storage</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">AMC Type</label>
+                                        <select id="amc-type"
+                                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                                            <option value="Comprehensive AMC">Comprehensive (With Spares)</option>
+                                            <option value="Non-Comprehensive AMC">Non-Comprehensive (Labour)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Service
+                                            Frequency</label>
+                                        <select id="amc-freq"
+                                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                                            <option value="Quarterly (4 Visits/Yr)">Quarterly (Every 3 Months)</option>
+                                            <option value="Bi-Monthly (6 Visits/Yr)">Bi-Monthly (Every 2 Months)
+                                            </option>
+                                            <option value="Half-Yearly (2 Visits/Yr)">Half-Yearly (Every 6 Months)
+                                            </option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Start
+                                            Date</label>
+                                        <input type="date" id="amc-start" value="2026-12-16" required
+                                            class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Annual Fee
+                                            (₹)</label>
+                                        <input type="number" id="amc-fee" value="45000" required
+                                            class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Assigned
+                                        Engineer</label>
+                                    <select id="amc-engineer"
+                                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                                        <!-- Populated from employees -->
+                                    </select>
+                                </div>
+                                <button type="submit"
+                                    class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-2">
+                                    <i class="fas fa-bell"></i> Activate AMC & Schedule Reminders
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Right: Active AMC Contracts & Service Schedule Timeline -->
+                        <div class="lg:col-span-8 space-y-4">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-sm">Scheduled AMC Visits & Preventive
+                                            Maintenance Tracker</h3>
+                                        <p class="text-xs text-slate-500">Send WhatsApp reminders, log completed visits,
+                                            or auto-push to lead pipeline</p>
+                                    </div>
+                                </div>
+
+                                <div id="amc-contracts-list" class="space-y-4">
+                                    <!-- Populated via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 5B. INVENTORY & STOCK MANAGEMENT VIEW ==================== -->
+                <section id="view-inventory" class="hidden space-y-5">
+                    <div
+                        class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Warehouse Inventory & Stock Settings</h3>
+                            <p class="text-xs text-slate-500">Add new equipment, adjust live stock quantities, and set
+                                minimum reorder alerts</p>
+                        </div>
+                        <button onclick="openModal('modal-inventory')"
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Add Inventory Item
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr
+                                        class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                                        <th class="p-4">SKU & Product Name</th>
+                                        <th class="p-4">Category</th>
+                                        <th class="p-4">HSN</th>
+                                        <th class="p-4">Unit Rate</th>
+                                        <th class="p-4">Available Stock</th>
+                                        <th class="p-4">Min Alert Level</th>
+                                        <th class="p-4 text-right">Quick Stock Adjust</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 5C. EMPLOYEES & ENGINEERS VIEW ==================== -->
+                <section id="view-employees" class="hidden space-y-5">
+                    <div
+                        class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Team Directory (Site Engineers, Technicians & Sales)
+                            </h3>
+                            <p class="text-xs text-slate-500">Add employees to assign site visits, log field
+                                requirements, and manage complaints</p>
+                        </div>
+                        <button onclick="openModal('modal-employee')"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+                            <i class="fas fa-user-plus"></i> Add Employee
+                        </button>
+                    </div>
+
+                    <div id="employees-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Populated via JS -->
+                    </div>
+                </section>
+
+                <!-- ==================== 6. REPORTS & ANALYTICS VIEW ==================== -->
+                <section id="view-reports" class="hidden space-y-6">
+                    <!-- KPI Summary Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Monthly Revenue (Dispatched)</p>
+                            <h4 class="text-2xl font-extrabold text-slate-900 mt-1">₹18,45,000</h4>
+                            <span class="text-xs text-emerald-600 font-semibold mt-2 inline-block"><i
+                                    class="fas fa-arrow-up"></i> +14.2% vs last month</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Active Pipeline Leads</p>
+                            <h4 id="rep-lead-count" class="text-2xl font-extrabold text-blue-600 mt-1">6</h4>
+                            <span class="text-xs text-slate-500 mt-2 inline-block">Across 6 lifecycle stages</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Pending Payment Reminders</p>
+                            <h4 class="text-2xl font-extrabold text-amber-600 mt-1">₹4,20,000</h4>
+                            <span class="text-xs text-amber-700 font-medium mt-2 inline-block">3 invoices due this
+                                week</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Complaint Resolution SLA</p>
+                            <h4 class="text-2xl font-extrabold text-teal-600 mt-1">94.5%</h4>
+                            <span class="text-xs text-slate-500 mt-2 inline-block">Avg response time: 3.2 hrs</span>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Charts Row 1 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Monthly Sales & Dispatch Bar/Line Chart -->
+                        <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm">Monthly Revenue vs. Dispatch Trend
+                                        (2026)</h3>
+                                    <p class="text-xs text-slate-500">Invoiced sales & equipment dispatch performance
+                                        (in ₹ Lakhs)</p>
+                                </div>
+                                <span
+                                    class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">+14.2%
+                                    YoY</span>
+                            </div>
+                            <div class="relative h-64 w-full">
+                                <canvas id="chart-monthly-sales"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Product Category Doughnut Chart -->
+                        <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="mb-3">
+                                <h3 class="font-bold text-slate-800 text-sm">Product-Wise Revenue Share</h3>
+                                <p class="text-xs text-slate-500">AC, Heat Pump, Pumps & Cold Storage distribution</p>
+                            </div>
+                            <div class="relative h-64 w-full flex items-center justify-center">
+                                <canvas id="chart-product-share"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Charts Row 2: Live Pipeline Stage Funnel -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-sm">Live Lead Pipeline Stage Value & Deal Count
+                                </h3>
+                                <p class="text-xs text-slate-500">Real-time breakdown across Lead, Visit, Follow Up,
+                                    Payment, Dispatch & Reminder</p>
+                            </div>
+                            <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Live
+                                CRM Sync</span>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="chart-pipeline-stages"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 1. Add New Lead Modal -->
+    <div id="modal-new-lead"
+        class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-800">Add New Lead - New Era Solution</h3>
+                <button onclick="closeModal('modal-new-lead')" class="text-slate-400 hover:text-slate-700"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="addNewLead(event)" class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Client / Company Name</label>
+                    <input type="text" id="lead-name" required placeholder="e.g. Hotel Centre Point"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp Number</label>
+                        <input type="text" id="lead-phone" required placeholder="+91 98230 11223"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Est. Deal Value (₹)</label>
+                        <input type="number" id="lead-value" required placeholder="150000"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Product Interest</label>
+                        <select id="lead-product"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                            <option value="Air Condition">Air Condition</option>
+                            <option value="Heat Pump">Heat Pump</option>
+                            <option value="Recirculation Pump">Recirculation Pump</option>
+                            <option value="Pressure Pump">Pressure Pump</option>
+                            <option value="Cold Storage">Cold Storage</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Pipeline Stage</label>
+                        <select id="lead-stage"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                            <option value="Lead">1. Lead</option>
+                            <option value="Visit">2. Visit</option>
+                            <option value="Follow Up">3. Follow Up</option>
+                            <option value="Final Pricing & Payment">4. Final Pricing & Payment</option>
+                            <option value="Material Dispatch">5. Material Dispatch</option>
+                            <option value="Reminder">6. Reminder</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Site Requirement / Notes</label>
+                    <input type="text" id="lead-note" placeholder="e.g. 15 TR Ductable AC + Copper Piping"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-new-lead')"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Create
+                        Lead</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. WhatsApp Integration Modal -->
+    <div id="modal-whatsapp"
+        class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="bg-emerald-600 p-4 text-white flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <i class="fab fa-whatsapp text-2xl"></i>
+                    <div>
+                        <h3 class="font-bold text-sm">WhatsApp Business API Integration</h3>
+                        <p class="text-[11px] text-emerald-100">New Era Solution Official Desk</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-whatsapp')" class="text-white/80 hover:text-white"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Recipient Client</label>
+                    <input type="text" id="wa-client" readonly
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-800">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
+                    <input type="text" id="wa-phone" class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Quick Template</label>
+                    <select onchange="applyWaTemplate(this.value)"
+                        class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-white">
+                        <option value="custom">-- Select Automated Template --</option>
+                        <option value="visit">Site Visit Confirmation</option>
+                        <option value="quote">Quotation & Final Pricing Shared</option>
+                        <option value="dispatch">Material Dispatch & LR Details</option>
+                        <option value="reminder">Payment / AMC Service Reminder</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Message Body</label>
+                    <textarea id="wa-message" rows="4"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs"></textarea>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button onclick="sendWhatsAppAction()"
+                        class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+                        <i class="fab fa-whatsapp"></i> Send via WhatsApp Web / API
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Create SO / PO / WO Modal -->
+    <div id="modal-order"
+        class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 id="order-modal-title" class="font-bold text-slate-800">Create Order</h3>
+                <button onclick="closeModal('modal-order')" class="text-slate-400 hover:text-slate-700"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="saveNewOrder(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="order-type-input">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Party Name (Client / Vendor /
+                        Contractor)</label>
+                    <input type="text" id="order-party" required placeholder="e.g. Daikin India / Taj Hotels"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Equipment / Work Scope</label>
+                    <input type="text" id="order-scope" required placeholder="e.g. 2x Commercial Heat Pumps + Piping"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">HSN / SAC Code</label>
+                        <input type="text" id="order-hsn" value="8418" required
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Amount (₹)</label>
+                        <input type="number" id="order-amount" required placeholder="210000"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-order')"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">Generate
+                        Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. New Complaint Modal -->
+    <div id="modal-complaint"
+        class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-800">Register Service Complaint</h3>
+                <button onclick="closeModal('modal-complaint')" class="text-slate-400 hover:text-slate-700"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="addComplaint(event)" class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Client Name</label>
+                    <input type="text" id="comp-client" required placeholder="e.g. Haldiram Foods Cold Chain"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Product</label>
+                        <select id="comp-product"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                            <option>Cold Storage</option>
+                            <option>Air Condition</option>
+                            <option>Heat Pump</option>
+                            <option>Recirculation Pump</option>
+                            <option>Pressure Pump</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Priority</label>
+                        <select id="comp-priority"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                            <option value="High">High (Urgent)</option>
+                            <option value="Medium">Medium</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Issue Description</label>
+                    <input type="text" id="comp-issue" required placeholder="e.g. Compressor high pressure trip"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-complaint')"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 text-white">Log
+                        Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. Site Visit Employee Requirement Log Modal -->
+    <div id="modal-site-visit"
+        class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="font-bold text-slate-800">Site Visit & Technical Requirement Sheet</h3>
+                    <p id="sv-client-subtitle" class="text-xs text-blue-600 font-semibold"></p>
+                </div>
+                <button onclick="closeModal('modal-site-visit')" class="text-slate-400 hover:text-slate-700"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="saveSiteVisitDetails(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="sv-lead-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Visited By (Employee)</label>
+                        <select id="sv-employee"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                            <!-- Populated from employees -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Visit Date</label>
+                        <input type="date" id="sv-date" value="2026-12-16" required
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Site Measurements / Technical Load
+                        Calculation</label>
+                    <input type="text" id="sv-measurements"
+                        placeholder="e.g. Room Size 20x15x12 ft, Temp -18°C, 3-Phase Power Available"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Material & Equipment Requirement
+                        (Written by Employee)</label>
+                    <textarea id="sv-requirements" rows="3" required
+                        placeholder="Write exact required tonnage, pump HP/head, copper pipe length, PUF thickness, valves, etc."
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs"></textarea>
+                </div>
+                <div class="flex items-center gap-2 bg-blue-50 p-2.5 rounded-xl">
+                    <input type="checkbox" id="sv-move-visit" checked class="rounded text-blue-600">
+                    <label for="sv-move-visit" class="text-xs font-medium text-slate-700">Ensure lead stage is updated
+                        to <strong>2. Visit</strong></label>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-site-visit')"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Save
+                        Site Visit Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 6. Add Inventory Item Modal -->
+    <div id="modal-inventory"
+        class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-800">Add / Set Inventory Item</h3>
+                <button onclick="closeModal('modal-inventory')" class="text-slate-400 hover:text-slate-700"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="addInventoryItem(event)" class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Equipment / Material Name</label>
+                    <input type="text" id="inv-name" required placeholder="e.g. 500 LPH Commercial Heat Pump"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+                        <select id="inv-cat" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                            <option>Air Condition</option>
+                            <option>Heat Pump</option>
+                            <option>Recirculation Pump</option>
+                            <option>Pressure Pump</option>
+                            <option>Cold Storage</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">HSN Code</label>
+                        <input type="text" id="inv-hsn" value="8418" required
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Stock</label>
+                        <input type="number" id="inv-qty" value="10" min="0" required
+                            class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Min Alert Qty</label>
+                        <input type="number" id="inv-min" value="3" min="0" required
+                            class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Unit Rate (₹)</label>
+                        <input type="number" id="inv-rate" value="145000" required
+                            class="w-full border border-slate-300 rounded-xl p-2 text-xs">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-inventory')"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">Save
+                        to Inventory</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 7. Add Employee Modal -->
+    <div id="modal-employee"
+        class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-800">Add New Employee</h3>
+                <button onclick="closeModal('modal-employee')" class="text-slate-400 hover:text-slate-700"><i
+                        class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="addEmployee(event)" class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Employee Full Name</label>
+                    <input type="text" id="emp-name" required placeholder="e.g. Amit Deshmukh"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Role / Designation</label>
+                        <select id="emp-role" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white">
+                            <option>Site Survey Engineer</option>
+                            <option>Senior HVAC Technician</option>
+                            <option>Pump & Piping Specialist</option>
+                            <option>Sales Executive</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Mobile / WhatsApp</label>
+                        <input type="text" id="emp-phone" required placeholder="+91 98230 44556"
+                            class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Specialization</label>
+                    <input type="text" id="emp-spec" placeholder="e.g. Cold Storage & VRF Heat Load"
+                        class="w-full border border-slate-300 rounded-xl p-2.5 text-xs">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-employee')"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Add
+                        Employee</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==================== STATE & MOCK DATA ====================
+        const STAGES = [
+            { id: 'Lead', label: '1. Lead', color: 'border-slate-400', badge: 'bg-slate-200 text-slate-800' },
+            { id: 'Visit', label: '2. Visit', color: 'border-blue-500', badge: 'bg-blue-100 text-blue-800' },
+            { id: 'Follow Up', label: '3. Follow Up', color: 'border-indigo-500', badge: 'bg-indigo-100 text-indigo-800' },
+            { id: 'Final Pricing & Payment', label: '4. Final Pricing & Payment', color: 'border-amber-500', badge: 'bg-amber-100 text-amber-800' },
+            { id: 'Material Dispatch', label: '5. Material Dispatch', color: 'border-emerald-500', badge: 'bg-emerald-100 text-emerald-800' },
+            { id: 'Reminder', label: '6. Reminder', color: 'border-purple-500', badge: 'bg-purple-100 text-purple-800' }
+        ];
+
+        let leads = [
+            { id: 'NES-101', name: 'Radisson Blu Hotel', phone: '+91 98231 45678', product: 'Heat Pump', stage: 'Final Pricing & Payment', value: 340000, note: '2x 500LPH Commercial Heat Pump - 50% Advance Received', hsn: '8418', visitBy: 'Ramesh Kulkarni', siteReq: '2x 500LPH Heat Pumps + 3000L Insulated Tank + 25m CPVC Header' },
+            { id: 'NES-102', name: 'FreshMart Agro Logistics', phone: '+91 98901 22334', product: 'Cold Storage', stage: 'Material Dispatch', value: 680000, note: 'PUF Panels & Condensing Unit loaded on truck', hsn: '8418', visitBy: 'Suresh Meshram', siteReq: '12x10x10ft Freezer (-18°C), 100mm PUF, Copeland 5HP Unit' },
+            { id: 'NES-103', name: 'MedPlus Multispeciality', phone: '+91 97654 33210', product: 'Air Condition', stage: 'Visit', value: 420000, note: 'Site heat load survey scheduled tomorrow 11 AM', hsn: '8415', visitBy: 'Ramesh Kulkarni', siteReq: 'OT & ICU 18 TR Ductable AC + HEPA Filtration Ducting' },
+            { id: 'NES-104', name: 'Skyline Residency Tower B', phone: '+91 99220 88776', product: 'Pressure Pump', stage: 'Lead', value: 95000, note: 'Hydro-pneumatic booster system inquiry', hsn: '8413', visitBy: '', siteReq: '' },
+            { id: 'NES-105', name: 'Royal Heritage Resort', phone: '+91 98225 66554', product: 'Recirculation Pump', stage: 'Follow Up', value: 65000, note: 'Quotation sent, following up on hot water ring line', hsn: '8413', visitBy: 'Vikram Sharma', siteReq: '2x Inline Hot Water Recirculation Pumps with Digital Timer' },
+            { id: 'NES-106', name: 'Dinshaw Dairy Plant', phone: '+91 98230 99881', product: 'Cold Storage', stage: 'Reminder', value: 510000, note: 'Balance ₹1.1L payment due + 1st Quarterly AMC check', hsn: '8418', visitBy: 'Suresh Meshram', siteReq: 'Chiller Room 4°C + Glycol Line Insulation' }
+        ];
+
+        let orders = [
+            { id: 'SO-2026-041', type: 'SO', party: 'Radisson Blu Hotel', scope: '2x Commercial Heat Pump 500LPH', hsn: '8418', amount: 340000, status: 'Confirmed' },
+            { id: 'PO-2026-019', type: 'PO', party: 'Blue Star / Emerson Climate', scope: 'Cold Room Condensing Unit 5HP', hsn: '8418', amount: 285000, status: 'Dispatched' },
+            { id: 'WO-2026-088', type: 'WO', party: 'Apex Piping & Duct Contractors', scope: 'VRF Copper Piping & Insulation Work', hsn: '9987', amount: 48000, status: 'In Progress' }
+        ];
+
+        let warranties = [
+            { client: 'Radisson Blu Hotel', product: 'Heat Pump', serial: 'HP-NES-88412', expiry: '2028-11-20', fileName: 'Radisson_HeatPump_Warranty.pdf' },
+            { client: 'FreshMart Agro Logistics', product: 'Cold Storage', serial: 'CS-NES-77310', expiry: '2029-01-15', fileName: 'FreshMart_Compressor_Card.jpg' }
+        ];
+
+        let complaints = [
+            { id: 'TKT-501', client: 'Taj Gateway Hotel', product: 'Pressure Pump', priority: 'High', issue: 'VFD Pressure Sensor fluctuating on 4th floor', tech: 'Ramesh Kulkarni', status: 'Open' },
+            { id: 'TKT-502', client: 'Wockhardt Hospital', product: 'Air Condition', priority: 'Medium', issue: 'Chiller AHU filter cleaning & gas top-up', tech: 'Suresh Meshram', status: 'Assigned' }
+        ];
+
+        let notifications = [
+            { id: 1, title: 'Payment Reminder: Dinshaw Dairy', desc: 'Balance ₹1,10,000 due today for Cold Storage.', time: '10m ago', unread: true },
+            { id: 2, title: 'Site Visit Tomorrow 11:00 AM', desc: 'MedPlus Multispeciality (Air Condition heat load).', time: '1h ago', unread: true },
+            { id: 3, title: 'Material Dispatch Ready', desc: 'FreshMart Agro Cold Storage panels cleared QC.', time: '3h ago', unread: false }
+        ];
+
+        let inventory = [
+            { sku: 'NES-AC-01', name: '16 HP VRF Outdoor + Indoor Set', category: 'Air Condition', hsn: '8415', rate: 245000, stock: 5, minStock: 2 },
+            { sku: 'NES-HP-02', name: 'Commercial Heat Pump 500 LPH', category: 'Heat Pump', hsn: '8418', rate: 165000, stock: 2, minStock: 3 },
+            { sku: 'NES-RP-03', name: 'SS304 Hot Water Recirculation Pump', category: 'Recirculation Pump', hsn: '8413', rate: 28500, stock: 14, minStock: 4 },
+            { sku: 'NES-PP-04', name: 'Hydro-Pneumatic Pressure Booster 3HP', category: 'Pressure Pump', hsn: '8413', rate: 54000, stock: 7, minStock: 3 },
+            { sku: 'NES-CS-05', name: 'Cold Room Condensing Unit + 100mm PUF', category: 'Cold Storage', hsn: '8418', rate: 480000, stock: 3, minStock: 2 }
+        ];
+
+        let employees = [
+            { id: 'EMP-01', name: 'Ramesh Kulkarni', role: 'Site Survey Engineer', phone: '+91 98230 11101', spec: 'HVAC Heat Load & VRF Piping', activeVisits: 3 },
+            { id: 'EMP-02', name: 'Suresh Meshram', role: 'Senior HVAC Technician', phone: '+91 98230 11102', spec: 'Cold Storage & Heat Pump Commissioning', activeVisits: 2 },
+            { id: 'EMP-03', name: 'Vikram Sharma', role: 'Pump & Piping Specialist', phone: '+91 98230 11103', spec: 'Hydro-Pneumatic & Recirculation Loops', activeVisits: 2 }
+        ];
+
+        let deliveryChallans = [
+            { id: 'DC-2026-101', date: '15 Dec 2026', client: 'FreshMart Agro Logistics', phone: '+91 98901 22334', product: 'Cold Room Condensing Unit + 100mm PUF', sku: 'NES-CS-05', qty: 1, vehicle: 'MH-31-CB-8821', serial: 'CS-NES-77310', dispatchedBy: 'Suresh Meshram' }
+        ];
+
+        let amcContracts = [
+            {
+                id: 'AMC-2026-01',
+                client: 'Dinshaw Dairy Plant',
+                phone: '+91 98230 99881',
+                product: 'Cold Storage',
+                type: 'Comprehensive AMC',
+                freq: 'Quarterly (4 Visits/Yr)',
+                startDate: '2026-09-18',
+                endDate: '2027-09-17',
+                fee: 65000,
+                engineer: 'Suresh Meshram',
+                visits: [
+                    { label: 'Q1 Service', date: '2026-09-20', status: 'Completed' },
+                    { label: 'Q2 Service', date: '2026-12-18', status: 'Due Soon' },
+                    { label: 'Q3 Service', date: '2027-03-18', status: 'Scheduled' },
+                    { label: 'Q4 Service', date: '2027-06-18', status: 'Scheduled' }
+                ]
+            },
+            {
+                id: 'AMC-2026-02',
+                client: 'Radisson Blu Hotel',
+                phone: '+91 98231 45678',
+                product: 'Heat Pump',
+                type: 'Comprehensive AMC',
+                freq: 'Quarterly (4 Visits/Yr)',
+                startDate: '2026-10-01',
+                endDate: '2027-09-30',
+                fee: 42000,
+                engineer: 'Ramesh Kulkarni',
+                visits: [
+                    { label: 'Q1 Service', date: '2026-10-05', status: 'Completed' },
+                    { label: 'Q2 Service', date: '2026-12-22', status: 'Due Soon' },
+                    { label: 'Q3 Service', date: '2027-04-05', status: 'Scheduled' },
+                    { label: 'Q4 Service', date: '2027-07-05', status: 'Scheduled' }
+                ]
+            },
+            {
+                id: 'AMC-2026-03',
+                client: 'Wockhardt Hospital',
+                phone: '+91 97654 33210',
+                product: 'Air Condition',
+                type: 'Non-Comprehensive AMC',
+                freq: 'Half-Yearly (2 Visits/Yr)',
+                startDate: '2026-08-10',
+                endDate: '2027-08-09',
+                fee: 30000,
+                engineer: 'Vikram Sharma',
+                visits: [
+                    { label: 'H1 Service', date: '2026-08-15', status: 'Completed' },
+                    { label: 'H2 Service', date: '2027-02-15', status: 'Scheduled' }
+                ]
+            }
+        ];
+
+        let searchQuery = '';
+        let currentFilter = 'ALL';
+        let pipelineViewMode = 'board';
+        let chartsInitialized = false;
+        let monthlySalesChart = null;
+        let productShareChart = null;
+        let pipelineStagesChart = null;
+        let currentDocType = 'QUOTATION';
+        let docItems = [
+            { desc: 'Commercial Heat Pump 500LPH (R410A Eco)', hsn: '8418', qty: 2, rate: 165000 },
+            { desc: 'Installation, Piping & Commissioning', hsn: '9987', qty: 1, rate: 18000 }
+        ];
+
+        const PRESET_ITEMS = [
+            { desc: 'VRF Air Conditioning System (16 HP)', hsn: '8415', rate: 245000 },
+            { desc: 'Commercial Heat Pump 500LPH', hsn: '8418', rate: 165000 },
+            { desc: 'Hot Water Recirculation Pump (SS304)', hsn: '8413', rate: 28500 },
+            { desc: 'Hydro-Pneumatic Pressure Booster Pump', hsn: '8413', rate: 54000 },
+            { desc: 'Modular Cold Storage Room (PUF 100mm)', hsn: '8418', rate: 480000 },
+            { desc: 'Installation & Commissioning Charges', hsn: '9987', rate: 18000 }
+        ];
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function () {
+            renderPipeline();
+            renderOrders();
+            populateClientSelect();
+            updateDocPreview();
+            renderWarranties();
+            renderComplaints();
+            renderNotifications();
+            renderInventory();
+            renderEmployees();
+            renderDeliveryChallans();
+            renderAmcContracts();
+        };
+
+        // ==================== NAVIGATION & UI HELPERS ====================
+        function switchTab(tabId) {
+            const sections = ['pipeline', 'orders', 'billing', 'challan', 'inventory', 'employees', 'warranty', 'complaints', 'amc', 'reports'];
+            const titles = {
+                pipeline: 'Lead Pipeline',
+                orders: 'Order Management (SO / PO / WO)',
+                billing: 'Quotation & Tax Invoice',
+                challan: 'Delivery Challan & Stock Dispatch',
+                inventory: 'Inventory & Stock Management',
+                employees: 'Employees & Site Engineers',
+                warranty: 'Warranty Card Upload & HSN/SAC',
+                complaints: 'Complaints & Service Tickets',
+                amc: 'AMC & Annual Maintenance Scheduler',
+                reports: 'Reports & Business Analytics'
+            };
+
+            sections.forEach(s => {
+                document.getElementById('view-' + s).classList.toggle('hidden', s !== tabId);
+                const navBtn = document.getElementById('nav-' + s);
+                if (s === tabId) {
+                    navBtn.classList.add('bg-blue-600', 'text-white');
+                    navBtn.classList.remove('text-slate-300', 'hover:bg-slate-800');
+                } else {
+                    navBtn.classList.remove('bg-blue-600', 'text-white');
+                    navBtn.classList.add('text-slate-300', 'hover:bg-slate-800');
+                }
+            });
+
+            document.getElementById('page-title').innerText = titles[tabId];
+            if (tabId === 'challan') {
+                populateChallanForm();
+            }
+            if (tabId === 'amc') {
+                populateAmcEngineerSelect();
+            }
+            if (tabId === 'reports') {
+                renderAnalyticsCharts();
+            }
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'whatsapp' ? 'bg-emerald-600' : 'bg-slate-900';
+            toast.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5 transition-all duration-300`;
+            toast.innerHTML = `<i class="${type === 'whatsapp' ? 'fab fa-whatsapp text-base' : 'fas fa-check-circle text-cyan-400'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==================== 1. LEAD PIPELINE LOGIC ====================
+        function getProductBadgeColor(prod) {
+            const map = {
+                'Air Condition': 'bg-cyan-100 text-cyan-800',
+                'Heat Pump': 'bg-orange-100 text-orange-800',
+                'Recirculation Pump': 'bg-blue-100 text-blue-800',
+                'Pressure Pump': 'bg-indigo-100 text-indigo-800',
+                'Cold Storage': 'bg-teal-100 text-teal-800'
+            };
+            return map[prod] || 'bg-slate-100 text-slate-800';
+        }
+
+        function filterPipeline(prod) {
+            currentFilter = prod;
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                const isMatch = (prod === 'ALL' && btn.innerText.includes('All')) || btn.innerText === prod;
+                btn.className = isMatch
+                    ? 'filter-chip active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+                    : 'filter-chip px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200';
+            });
+            renderPipeline();
+        }
+
+        function handleGlobalSearch(q) {
+            searchQuery = q.trim().toLowerCase();
+            renderPipeline();
+        }
+
+        function updateDashboardKpis() {
+            const totalVal = leads.reduce((sum, l) => sum + Number(l.value), 0);
+            const visitsLogged = leads.filter(l => l.siteReq && l.siteReq.trim() !== '').length;
+            const lowStockCount = inventory.filter(i => i.stock <= i.minStock).length;
+
+            document.getElementById('kpi-pipeline-val').innerText = '₹' + totalVal.toLocaleString('en-IN');
+            document.getElementById('kpi-visits-count').innerText = visitsLogged + ' Sites';
+            document.getElementById('kpi-challan-count').innerText = deliveryChallans.length + ' Issued';
+            document.getElementById('kpi-low-stock').innerText = lowStockCount + (lowStockCount === 1 ? ' Item' : ' Items');
+        }
+
+        function setPipelineView(mode) {
+            pipelineViewMode = mode;
+            const btnBoard = document.getElementById('btn-view-board');
+            const btnList = document.getElementById('btn-view-list');
+            const boardEl = document.getElementById('kanban-board');
+            const listEl = document.getElementById('pipeline-list-view');
+
+            if (mode === 'board') {
+                btnBoard.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white shadow text-blue-600 flex items-center gap-1.5 transition';
+                btnList.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
+                boardEl.classList.remove('hidden');
+                listEl.classList.add('hidden');
+            } else {
+                btnList.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white shadow text-blue-600 flex items-center gap-1.5 transition';
+                btnBoard.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
+                boardEl.classList.add('hidden');
+                listEl.classList.remove('hidden');
+            }
+            renderPipeline();
+        }
+
+        function changeLeadStageFromList(leadId, newStage) {
+            const lead = leads.find(l => l.id === leadId);
+            if (!lead || lead.stage === newStage) return;
+            lead.stage = newStage;
+            renderPipeline();
+            showToast(`Updated "${lead.name}" to ${newStage}`);
+        }
+
+        function renderPipeline() {
+            const board = document.getElementById('kanban-board');
+            const listBody = document.getElementById('pipeline-list-body');
+            board.innerHTML = '';
+
+            let filteredLeads = currentFilter === 'ALL' ? leads : leads.filter(l => l.product === currentFilter);
+            if (searchQuery) {
+                filteredLeads = filteredLeads.filter(l =>
+                    l.name.toLowerCase().includes(searchQuery) ||
+                    l.product.toLowerCase().includes(searchQuery) ||
+                    l.id.toLowerCase().includes(searchQuery) ||
+                    (l.note && l.note.toLowerCase().includes(searchQuery))
+                );
+            }
+            const totalVal = filteredLeads.reduce((sum, l) => sum + Number(l.value), 0);
+            document.getElementById('pipeline-total-val').innerText = '₹' + totalVal.toLocaleString('en-IN');
+            document.getElementById('rep-lead-count').innerText = leads.length;
+            updateDashboardKpis();
+
+            // Render List View Table Rows
+            if (listBody) {
+                listBody.innerHTML = filteredLeads.length ? filteredLeads.map(lead => {
+                    const stageObj = STAGES.find(s => s.id === lead.stage) || STAGES[0];
+                    return `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="p-4">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-[11px] font-bold text-slate-400">${lead.id}</span>
+                                    <span class="font-bold text-slate-900">${lead.name}</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5"><i class="fas fa-phone-alt text-[10px] mr-1"></i>${lead.phone}</p>
+                            </td>
+                            <td class="p-4">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-md ${getProductBadgeColor(lead.product)}">${lead.product}</span>
+                                <span class="block text-[11px] font-mono text-slate-400 mt-1">HSN: ${lead.hsn}</span>
+                            </td>
+                            <td class="p-4">
+                                <select onchange="changeLeadStageFromList('${lead.id}', this.value)" class="text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white focus:border-blue-500 outline-none ${stageObj.badge}">
+                                    ${STAGES.map(s => `<option value="${s.id}" ${s.id === lead.stage ? 'selected' : ''}>${s.label}</option>`).join('')}
+                                </select>
+                            </td>
+                            <td class="p-4 max-w-xs">
+                                <p class="text-xs text-slate-600 line-clamp-1">${lead.note}</p>
+                                ${lead.siteReq ? `<p class="text-[11px] text-blue-700 font-medium mt-1 line-clamp-1"><i class="fas fa-clipboard-check mr-1"></i>${lead.visitBy}: ${lead.siteReq}</p>` : `<span class="text-[11px] text-slate-400 italic">No site visit req logged yet</span>`}
+                            </td>
+                            <td class="p-4 font-extrabold text-slate-900">₹${Number(lead.value).toLocaleString('en-IN')}</td>
+                            <td class="p-4 text-right">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <button onclick="openSiteVisitModal('${lead.id}')" title="Site Visit Requirement" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold">
+                                        <i class="fas fa-hard-hat"></i> Visit
+                                    </button>
+                                    <button onclick="createQuoteForLead('${lead.id}')" title="Quotation / Tax Invoice" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold">
+                                        <i class="fas fa-file-invoice"></i> Quote
+                                    </button>
+                                    <button onclick="openWhatsAppModal('${lead.name}', '${lead.phone}', 'Hi ${lead.name}, update from New Era Solution regarding ${lead.product} (${lead.stage}).')" title="WhatsApp Client" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold">
+                                        <i class="fab fa-whatsapp"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('') : `<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">No leads match the selected filter or search query.</td></tr>`;
+            }
+
+            STAGES.forEach((stage, stageIdx) => {
+                const stageLeads = filteredLeads.filter(l => l.stage === stage.id);
+                const stageSum = stageLeads.reduce((s, l) => s + Number(l.value), 0);
+
+                const col = document.createElement('div');
+                col.className = `w-72 sm:w-80 flex-shrink-0 bg-slate-200/70 rounded-2xl p-3 flex flex-col border-t-4 ${stage.color}`;
+                col.ondragover = (e) => e.preventDefault();
+                col.ondrop = (e) => handleDrop(e, stage.id);
+
+                col.innerHTML = `
+                    <div class="flex items-center justify-between mb-2.5 px-1">
+                        <div>
+                            <h4 class="font-bold text-xs text-slate-800 uppercase tracking-wide">${stage.label}</h4>
+                            <p class="text-[11px] text-slate-500 font-medium">₹${stageSum.toLocaleString('en-IN')}</p>
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${stage.badge}">${stageLeads.length}</span>
+                    </div>
+                    <div class="space-y-2.5 flex-1 overflow-y-auto pr-0.5">
+                        ${stageLeads.map(lead => `
+                            <div draggable="true" ondragstart="handleDragStart(event, '${lead.id}')" class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200/80 hover:shadow-md transition cursor-grab active:cursor-grabbing space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${getProductBadgeColor(lead.product)}">${lead.product}</span>
+                                    <span class="text-[10px] font-mono text-slate-400">${lead.id}</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-bold text-sm text-slate-800 leading-snug">${lead.name}</h5>
+                                    <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${lead.note}</p>
+                                    ${lead.siteReq ? `
+                                        <div class="mt-2 p-2 rounded-lg bg-blue-50/80 border border-blue-100 text-[11px]">
+                                            <p class="font-bold text-blue-800"><i class="fas fa-clipboard-check mr-1"></i>Site Req (${lead.visitBy || 'Engineer'}):</p>
+                                            <p class="text-slate-700 mt-0.5">${lead.siteReq}</p>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                                    <span class="font-extrabold text-xs text-slate-900">₹${Number(lead.value).toLocaleString('en-IN')}</span>
+                                    <div class="flex items-center gap-1">
+                                        <button onclick="openSiteVisitModal('${lead.id}')" title="Log Site Visit & Requirement" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-[11px] font-semibold">
+                                            <i class="fas fa-hard-hat"></i> Visit Req
+                                        </button>
+                                        <button onclick="openWhatsAppModal('${lead.name}', '${lead.phone}', 'Hi ${lead.name}, update from New Era Solution regarding ${lead.product} (${lead.stage}).')" title="WhatsApp Client" class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 text-xs">
+                                            <i class="fab fa-whatsapp"></i>
+                                        </button>
+                                        <button onclick="createQuoteForLead('${lead.id}')" title="Generate Quotation/Invoice" class="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs">
+                                            <i class="fas fa-file-invoice"></i>
+                                        </button>
+                                        ${stageIdx < STAGES.length - 1 ? `
+                                            <button onclick="advanceStage('${lead.id}')" title="Move to Next Stage" class="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs">
+                                                <i class="fas fa-arrow-right"></i>
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                        ${stageLeads.length === 0 ? `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl">Drop lead here</div>` : ''}
+                    </div>
+                `;
+                board.appendChild(col);
+            });
+        }
+
+        let draggedLeadId = null;
+        function handleDragStart(e, id) {
+            draggedLeadId = id;
+        }
+
+        function handleDrop(e, targetStage) {
+            e.preventDefault();
+            if (!draggedLeadId) return;
+            const lead = leads.find(l => l.id === draggedLeadId);
+            if (lead && lead.stage !== targetStage) {
+                lead.stage = targetStage;
+                renderPipeline();
+                showToast(`Moved "${lead.name}" to ${targetStage}`);
+            }
+            draggedLeadId = null;
+        }
+
+        function advanceStage(id) {
+            const lead = leads.find(l => l.id === id);
+            if (!lead) return;
+            const idx = STAGES.findIndex(s => s.id === lead.stage);
+            if (idx < STAGES.length - 1) {
+                lead.stage = STAGES[idx + 1].id;
+                renderPipeline();
+                showToast(`${lead.name} moved to ${lead.stage}`);
+            }
+        }
+
+        function openNewLeadModal() {
+            openModal('modal-new-lead');
+        }
+
+        function addNewLead(e) {
+            e.preventDefault();
+            const prod = document.getElementById('lead-product').value;
+            const hsnMap = { 'Air Condition': '8415', 'Heat Pump': '8418', 'Recirculation Pump': '8413', 'Pressure Pump': '8413', 'Cold Storage': '8418' };
+            const newLead = {
+                id: 'NES-' + Math.floor(107 + Math.random() * 890),
+                name: document.getElementById('lead-name').value,
+                phone: document.getElementById('lead-phone').value,
+                product: prod,
+                stage: document.getElementById('lead-stage').value,
+                value: Number(document.getElementById('lead-value').value),
+                note: document.getElementById('lead-note').value || 'New inquiry logged',
+                hsn: hsnMap[prod] || '8415',
+                visitBy: '',
+                siteReq: ''
+            };
+            leads.unshift(newLead);
+            renderPipeline();
+            populateClientSelect();
+            closeModal('modal-new-lead');
+            e.target.reset();
+            showToast(`Lead "${newLead.name}" added to pipeline!`);
+        }
+
+        // ==================== 2. SO / PO / WO LOGIC ====================
+        function renderOrders() {
+            const tbody = document.getElementById('orders-table-body');
+            tbody.innerHTML = orders.map(o => {
+                const badgeClass = o.type === 'SO' ? 'bg-blue-100 text-blue-800' : (o.type === 'PO' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800');
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-4">
+                            <span class="font-bold text-slate-900 block">${o.id}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${badgeClass}">${o.type === 'SO' ? 'Sales Order' : o.type === 'PO' ? 'Purchase Order' : 'Work Order'}</span>
+                        </td>
+                        <td class="p-4 font-medium text-slate-800">${o.party}</td>
+                        <td class="p-4 text-slate-600 text-xs">${o.scope}</td>
+                        <td class="p-4 font-mono text-xs text-slate-600">${o.hsn}</td>
+                        <td class="p-4 font-bold text-slate-900">₹${Number(o.amount).toLocaleString('en-IN')}</td>
+                        <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">${o.status}</span></td>
+                        <td class="p-4 text-right space-x-1">
+                            <button onclick="openWhatsAppModal('${o.party}', '+91 98230 00000', 'New Era Solution Order Update: ${o.id} (${o.scope}) is currently ${o.status}.')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold">
+                                <i class="fab fa-whatsapp"></i> Share
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openCreateOrderModal(type) {
+            document.getElementById('order-type-input').value = type;
+            const label = type === 'SO' ? 'Sales Order (SO)' : type === 'PO' ? 'Vendor Purchase Order (PO)' : 'Site Work Order (WO)';
+            document.getElementById('order-modal-title').innerText = 'Create ' + label;
+            openModal('modal-order');
+        }
+
+        function saveNewOrder(e) {
+            e.preventDefault();
+            const type = document.getElementById('order-type-input').value;
+            const newOrder = {
+                id: `${type}-2026-0${Math.floor(20 + Math.random() * 79)}`,
+                type: type,
+                party: document.getElementById('order-party').value,
+                scope: document.getElementById('order-scope').value,
+                hsn: document.getElementById('order-hsn').value,
+                amount: Number(document.getElementById('order-amount').value),
+                status: 'Approved'
+            };
+            orders.unshift(newOrder);
+            renderOrders();
+            closeModal('modal-order');
+            e.target.reset();
+            showToast(`${newOrder.id} generated successfully!`);
+        }
+
+        // ==================== 3. QUOTATION & TAX INVOICE LOGIC ====================
+        function populateClientSelect() {
+            const sel = document.getElementById('doc-client-select');
+            sel.innerHTML = leads.map((l, idx) => `<option value="${idx}">${l.name} (${l.product})</option>`).join('');
+        }
+
+        function createQuoteForLead(leadId) {
+            const idx = leads.findIndex(l => l.id === leadId);
+            if (idx !== -1) {
+                switchTab('billing');
+                document.getElementById('doc-client-select').value = idx;
+                updateDocPreview();
+            }
+        }
+
+        function setDocType(type) {
+            currentDocType = type;
+            const btnQuote = document.getElementById('btn-doc-quote');
+            const btnInv = document.getElementById('btn-doc-inv');
+            const badge = document.getElementById('preview-doc-badge');
+
+            if (type === 'QUOTATION') {
+                btnQuote.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white shadow text-blue-600';
+                btnInv.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600';
+                badge.innerText = 'QUOTATION';
+                badge.className = 'inline-block bg-blue-600 text-white font-bold px-3 py-1 rounded-md text-sm tracking-wide';
+                document.getElementById('preview-doc-no').innerText = 'Quote #: NES/QT/2026-084';
+            } else {
+                btnInv.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white shadow text-emerald-600';
+                btnQuote.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600';
+                badge.innerText = 'TAX INVOICE';
+                badge.className = 'inline-block bg-emerald-600 text-white font-bold px-3 py-1 rounded-md text-sm tracking-wide';
+                document.getElementById('preview-doc-no').innerText = 'Invoice #: NES/GST/2026-119';
+            }
+        }
+
+        function fillItemPreset() {
+            const idx = document.getElementById('doc-item-preset').value;
+            document.getElementById('doc-item-rate').value = PRESET_ITEMS[idx].rate;
+        }
+
+        function addDocItem() {
+            const idx = document.getElementById('doc-item-preset').value;
+            const qty = Number(document.getElementById('doc-item-qty').value) || 1;
+            const rate = Number(document.getElementById('doc-item-rate').value) || 0;
+            docItems.push({
+                desc: PRESET_ITEMS[idx].desc,
+                hsn: PRESET_ITEMS[idx].hsn,
+                qty: qty,
+                rate: rate
+            });
+            updateDocPreview();
+            showToast('Item added to ' + currentDocType);
+        }
+
+        function removeDocItem(index) {
+            docItems.splice(index, 1);
+            updateDocPreview();
+        }
+
+        function updateDocPreview() {
+            const clientIdx = document.getElementById('doc-client-select').value || 0;
+            const client = leads[clientIdx] || leads[0];
+
+            document.getElementById('preview-client-name').innerText = client.name;
+            document.getElementById('preview-client-phone').innerText = client.phone;
+            document.getElementById('preview-gstin').innerText = document.getElementById('doc-gstin').value;
+            document.getElementById('preview-pos').innerText = document.getElementById('doc-pos').value;
+
+            let subtotal = 0;
+            let totalGst = 0;
+
+            const tbody = document.getElementById('preview-items-body');
+            tbody.innerHTML = docItems.map((item, idx) => {
+                const taxable = item.qty * item.rate;
+                const gst = Math.round(taxable * 0.18);
+                const rowTotal = taxable + gst;
+                subtotal += taxable;
+                totalGst += gst;
+                return `
+                    <tr>
+                        <td class="p-2 text-slate-500">${idx + 1}</td>
+                        <td class="p-2 font-medium text-slate-800">${item.desc}</td>
+                        <td class="p-2 text-center font-mono text-slate-600">${item.hsn}</td>
+                        <td class="p-2 text-center">${item.qty}</td>
+                        <td class="p-2 text-right">₹${item.rate.toLocaleString('en-IN')}</td>
+                        <td class="p-2 text-right text-slate-600">₹${gst.toLocaleString('en-IN')}</td>
+                        <td class="p-2 text-right font-bold text-slate-900">
+                            ₹${rowTotal.toLocaleString('en-IN')}
+                            <button onclick="removeDocItem(${idx})" class="ml-1 text-red-400 hover:text-red-600 print:hidden" title="Remove"><i class="fas fa-times-circle"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('preview-subtotal').innerText = '₹' + subtotal.toLocaleString('en-IN');
+            document.getElementById('preview-gst').innerText = '₹' + totalGst.toLocaleString('en-IN');
+            document.getElementById('preview-grandtotal').innerText = '₹' + (subtotal + totalGst).toLocaleString('en-IN');
+        }
+
+        function shareDocOnWhatsApp() {
+            const clientIdx = document.getElementById('doc-client-select').value || 0;
+            const client = leads[clientIdx] || leads[0];
+            const total = document.getElementById('preview-grandtotal').innerText;
+            const docNo = document.getElementById('preview-doc-no').innerText;
+            const msg = `Dear ${client.name}, please find your ${currentDocType} (${docNo}) from *New Era Solution* for Total Amount *${total}* (incl. GST). Reply to confirm dispatch.`;
+            openWhatsAppModal(client.name, client.phone, msg);
+        }
+
+        // ==================== 4. WARRANTY UPLOAD LOGIC ====================
+        function updateFileLabel(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('war-file-label').innerText = 'Selected: ' + input.files[0].name;
+            }
+        }
+
+        function handleWarrantyUpload(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('war-file');
+            const fName = fileInput.files[0] ? fileInput.files[0].name : 'Warranty_Certificate_Scan.pdf';
+            warranties.unshift({
+                client: document.getElementById('war-client').value,
+                product: document.getElementById('war-product').value,
+                serial: document.getElementById('war-serial').value,
+                expiry: document.getElementById('war-expiry').value,
+                fileName: fName
+            });
+            renderWarranties();
+            e.target.reset();
+            document.getElementById('war-file-label').innerText = 'Click to select Warranty Card (PDF / JPG / PNG)';
+            showToast('Warranty card uploaded & linked to Serial No!');
+        }
+
+        function renderWarranties() {
+            const list = document.getElementById('warranty-list');
+            list.innerHTML = warranties.map(w => `
+                <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                            <i class="fas fa-file-contract"></i>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-xs text-slate-800">${w.client} • <span class="text-blue-600">${w.product}</span></h5>
+                            <p class="text-[11px] text-slate-500">Serial: <strong class="text-slate-700">${w.serial}</strong> | Valid till: ${w.expiry}</p>
+                            <p class="text-[10px] text-teal-700 font-medium mt-0.5"><i class="fas fa-paperclip"></i> ${w.fileName}</p>
+                        </div>
+                    </div>
+                    <button onclick="openWhatsAppModal('${w.client}', '+91 98230 00000', 'Hello ${w.client}, your New Era Solution Warranty Card (${w.fileName}) for ${w.product} [Serial: ${w.serial}] is active until ${w.expiry}.')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center gap-1.5">
+                        <i class="fab fa-whatsapp"></i> Send Card
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ==================== 5. COMPLAINTS & NOTIFICATIONS LOGIC ====================
+        function renderComplaints() {
+            const grid = document.getElementById('complaints-grid');
+            document.getElementById('complaint-badge').innerText = complaints.filter(c => c.status !== 'Resolved').length;
+
+            grid.innerHTML = complaints.map((c, idx) => `
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-mono font-bold text-slate-500">${c.id}</span>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${c.priority === 'High' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}">${c.priority} Priority</span>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-800">${c.client}</h4>
+                        <span class="text-[11px] font-semibold text-blue-600">${c.product}</span>
+                        <p class="text-xs text-slate-600 mt-1">${c.issue}</p>
+                    </div>
+                    <div class="text-[11px] text-slate-500 bg-slate-50 p-2 rounded-lg flex justify-between">
+                        <span>Engineer: <strong>${c.tech}</strong></span>
+                        <span>Status: <strong class="${c.status === 'Resolved' ? 'text-emerald-600' : 'text-amber-600'}">${c.status}</strong></span>
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        ${c.status !== 'Resolved' ? `
+                            <button onclick="resolveComplaint(${idx})" class="flex-1 bg-slate-900 text-white py-1.5 rounded-xl text-xs font-semibold hover:bg-slate-800">Mark Resolved</button>
+                        ` : ''}
+                        <button onclick="openWhatsAppModal('${c.client}', '+91 98230 00000', 'New Era Solution Service Update [${c.id}]: Our technician ${c.tech} is assigned for your ${c.product} issue.')" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold">
+                            <i class="fab fa-whatsapp"></i> Notify
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openNewComplaintModal() {
+            openModal('modal-complaint');
+        }
+
+        function addComplaint(e) {
+            e.preventDefault();
+            complaints.unshift({
+                id: 'TKT-' + Math.floor(503 + Math.random() * 400),
+                client: document.getElementById('comp-client').value,
+                product: document.getElementById('comp-product').value,
+                priority: document.getElementById('comp-priority').value,
+                issue: document.getElementById('comp-issue').value,
+                tech: 'Vikram Sharma',
+                status: 'Open'
+            });
+            renderComplaints();
+            closeModal('modal-complaint');
+            e.target.reset();
+            showToast('Service complaint ticket logged!');
+        }
+
+        function resolveComplaint(idx) {
+            complaints[idx].status = 'Resolved';
+            renderComplaints();
+            showToast(`Ticket ${complaints[idx].id} marked as Resolved`);
+        }
+
+        function toggleNotifications() {
+            document.getElementById('notif-dropdown').classList.toggle('hidden');
+        }
+
+        function renderNotifications() {
+            const list = document.getElementById('notif-list');
+            const hasUnread = notifications.some(n => n.unread);
+            document.getElementById('notif-dot').classList.toggle('hidden', !hasUnread);
+
+            list.innerHTML = notifications.map(n => `
+                <div class="p-3 ${n.unread ? 'bg-blue-50/60' : 'bg-white'} hover:bg-slate-50 transition">
+                    <div class="flex justify-between items-start">
+                        <p class="text-xs font-bold text-slate-800">${n.title}</p>
+                        <span class="text-[10px] text-slate-400">${n.time}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 mt-0.5">${n.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        function clearNotifications() {
+            notifications.forEach(n => n.unread = false);
+            renderNotifications();
+            showToast('All reminders marked as read');
+        }
+
+        // ==================== 6. WHATSAPP INTEGRATION LOGIC ====================
+        function openWhatsAppModal(client, phone, defaultMsg) {
+            document.getElementById('wa-client').value = client;
+            document.getElementById('wa-phone').value = phone;
+            document.getElementById('wa-message').value = defaultMsg;
+            openModal('modal-whatsapp');
+        }
+
+        function applyWaTemplate(tpl) {
+            const client = document.getElementById('wa-client').value;
+            const templates = {
+                visit: `Hello ${client}, our engineer from *New Era Solution* is scheduled to visit your site tomorrow for HVAC / Pump technical inspection.`,
+                quote: `Dear ${client}, we have prepared the final pricing quotation for your project. Please confirm so we can initiate the Sales Order.`,
+                dispatch: `Great news ${client}! Your equipment from *New Era Solution* has been dispatched. Warranty card & Tax Invoice attached.`,
+                reminder: `Gentle Reminder from *New Era Solution*: Your scheduled payment / preventive AMC service is due this week. Reply YES to confirm.`
+            };
+            if (templates[tpl]) {
+                document.getElementById('wa-message').value = templates[tpl];
+            }
+        }
+
+        function sendWhatsAppAction() {
+            const phone = document.getElementById('wa-phone').value.replace(/[^0-9]/g, '');
+            const msg = encodeURIComponent(document.getElementById('wa-message').value);
+            closeModal('modal-whatsapp');
+            showToast('WhatsApp message queued & opening WhatsApp...', 'whatsapp');
+            window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+        }
+
+        // ==================== 7. SITE VISIT REQUIREMENT LOG LOGIC ====================
+        function openSiteVisitModal(leadId) {
+            const lead = leads.find(l => l.id === leadId);
+            if (!lead) return;
+            document.getElementById('sv-lead-id').value = lead.id;
+            document.getElementById('sv-client-subtitle').innerText = `${lead.name} • ${lead.product}`;
+            document.getElementById('sv-requirements').value = lead.siteReq || '';
+
+            const empSelect = document.getElementById('sv-employee');
+            empSelect.innerHTML = employees.map(e => `<option value="${e.name}" ${lead.visitBy === e.name ? 'selected' : ''}>${e.name} (${e.role})</option>`).join('');
+            openModal('modal-site-visit');
+        }
+
+        function saveSiteVisitDetails(e) {
+            e.preventDefault();
+            const leadId = document.getElementById('sv-lead-id').value;
+            const lead = leads.find(l => l.id === leadId);
+            if (!lead) return;
+
+            const empName = document.getElementById('sv-employee').value;
+            const meas = document.getElementById('sv-measurements').value;
+            const req = document.getElementById('sv-requirements').value;
+            const moveStage = document.getElementById('sv-move-visit').checked;
+
+            lead.visitBy = empName;
+            lead.siteReq = meas ? `[${meas}] ${req}` : req;
+            if (moveStage && lead.stage === 'Lead') {
+                lead.stage = 'Visit';
+            }
+
+            renderPipeline();
+            closeModal('modal-site-visit');
+            e.target.reset();
+            showToast(`Site visit requirement saved by ${empName}!`);
+        }
+
+        // ==================== 8. INVENTORY & STOCK SETTINGS LOGIC ====================
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-table-body');
+            const lowCount = inventory.filter(i => i.stock <= i.minStock).length;
+            const badge = document.getElementById('low-stock-badge');
+            badge.innerText = lowCount;
+            badge.classList.toggle('hidden', lowCount === 0);
+
+            tbody.innerHTML = inventory.map((item, idx) => {
+                const isLow = item.stock <= item.minStock;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-4">
+                            <span class="text-[11px] font-mono text-slate-400 block">${item.sku}</span>
+                            <span class="font-bold text-slate-800">${item.name}</span>
+                        </td>
+                        <td class="p-4"><span class="text-xs font-semibold px-2 py-0.5 rounded ${getProductBadgeColor(item.category)}">${item.category}</span></td>
+                        <td class="p-4 font-mono text-xs text-slate-600">${item.hsn}</td>
+                        <td class="p-4 font-semibold text-slate-800">₹${Number(item.rate).toLocaleString('en-IN')}</td>
+                        <td class="p-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
+                                ${item.stock} Units ${isLow ? '(Low Stock!)' : ''}
+                            </span>
+                        </td>
+                        <td class="p-4">
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" min="0" value="${item.minStock}" onchange="setMinStock(${idx}, this.value)" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-center">
+                                <span class="text-[11px] text-slate-400">min</span>
+                            </div>
+                        </td>
+                        <td class="p-4 text-right">
+                            <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                                <button onclick="adjustStock(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 hover:bg-red-50 hover:text-red-600 font-bold shadow-sm">-</button>
+                                <input type="number" min="0" value="${item.stock}" onchange="setExactStock(${idx}, this.value)" class="w-12 text-center bg-transparent text-xs font-bold">
+                                <button onclick="adjustStock(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 font-bold shadow-sm">+</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function adjustStock(idx, delta) {
+            inventory[idx].stock = Math.max(0, inventory[idx].stock + delta);
+            renderInventory();
+            showToast(`Updated stock for ${inventory[idx].name}: ${inventory[idx].stock} units`);
+        }
+
+        function setExactStock(idx, val) {
+            inventory[idx].stock = Math.max(0, Number(val) || 0);
+            renderInventory();
+            showToast(`Stock set to ${inventory[idx].stock} units`);
+        }
+
+        function setMinStock(idx, val) {
+            inventory[idx].minStock = Math.max(0, Number(val) || 0);
+            renderInventory();
+            showToast(`Minimum stock alert updated to ${inventory[idx].minStock}`);
+        }
+
+        function addInventoryItem(e) {
+            e.preventDefault();
+            const newItem = {
+                sku: 'NES-INV-' + Math.floor(10 + Math.random() * 89),
+                name: document.getElementById('inv-name').value,
+                category: document.getElementById('inv-cat').value,
+                hsn: document.getElementById('inv-hsn').value,
+                stock: Number(document.getElementById('inv-qty').value),
+                minStock: Number(document.getElementById('inv-min').value),
+                rate: Number(document.getElementById('inv-rate').value)
+            };
+            inventory.unshift(newItem);
+            renderInventory();
+            updateDashboardKpis();
+            closeModal('modal-inventory');
+            e.target.reset();
+            showToast(`Added "${newItem.name}" to inventory!`);
+        }
+
+        // ==================== 8B. DELIVERY CHALLAN & AUTO-STOCK DEDUCTION LOGIC ====================
+        function populateChallanForm() {
+            const clientSel = document.getElementById('dc-client-select');
+            clientSel.innerHTML = leads.map((l, idx) => `<option value="${idx}">${l.name} (${l.product})</option>`).join('');
+
+            const empSel = document.getElementById('dc-employee');
+            empSel.innerHTML = employees.map(e => `<option value="${e.name}">${e.name}</option>`).join('');
+
+            const invSel = document.getElementById('dc-inv-item');
+            invSel.innerHTML = inventory.map((item, idx) => `<option value="${idx}">${item.name} [${item.sku}] — Avail: ${item.stock}</option>`).join('');
+            updateDcStockHint();
+        }
+
+        function updateDcStockHint() {
+            const idx = document.getElementById('dc-inv-item').value || 0;
+            const item = inventory[idx];
+            const hint = document.getElementById('dc-stock-hint');
+            if (!item) return;
+            hint.innerText = `In Stock: ${item.stock} Units`;
+            hint.className = item.stock <= item.minStock ? 'text-[11px] font-bold text-red-600' : 'text-[11px] font-bold text-emerald-600';
+            document.getElementById('dc-qty').max = item.stock;
+        }
+
+        function createDeliveryChallan(e) {
+            e.preventDefault();
+            const clientIdx = document.getElementById('dc-client-select').value || 0;
+            const invIdx = document.getElementById('dc-inv-item').value || 0;
+            const qty = Number(document.getElementById('dc-qty').value) || 1;
+            const vehicle = document.getElementById('dc-vehicle').value;
+            const serial = document.getElementById('dc-serial').value || 'N/A';
+            const emp = document.getElementById('dc-employee').value;
+            const updateStage = document.getElementById('dc-update-stage').checked;
+
+            const client = leads[clientIdx];
+            const invItem = inventory[invIdx];
+
+            if (!invItem || invItem.stock < qty) {
+                showToast(`Insufficient stock! Only ${invItem ? invItem.stock : 0} units available in warehouse.`);
+                return;
+            }
+
+            // Deduct stock from Warehouse Inventory
+            invItem.stock -= qty;
+
+            // Create Challan record
+            const newDc = {
+                id: 'DC-2026-' + Math.floor(102 + Math.random() * 890),
+                date: '16 Dec 2026',
+                client: client.name,
+                phone: client.phone,
+                product: invItem.name,
+                sku: invItem.sku,
+                qty: qty,
+                vehicle: vehicle,
+                serial: serial,
+                dispatchedBy: emp
+            };
+            deliveryChallans.unshift(newDc);
+
+            // Optionally advance lead stage to Material Dispatch
+            if (updateStage && client) {
+                client.stage = 'Material Dispatch';
+                client.note = `Dispatched ${qty}x ${invItem.name} via ${newDc.id} (${vehicle})`;
+            }
+
+            // Push notification
+            notifications.unshift({
+                id: Date.now(),
+                title: `Delivery Challan ${newDc.id} Issued`,
+                desc: `Deducted ${qty}x ${invItem.name} from inventory (Remaining: ${invItem.stock}).`,
+                time: 'Just now',
+                unread: true
+            });
+
+            renderInventory();
+            renderPipeline();
+            renderNotifications();
+            renderDeliveryChallans();
+            populateChallanForm();
+            e.target.reset();
+            showToast(`Challan ${newDc.id} generated! ${qty} unit(s) deducted from inventory.`);
+        }
+
+        function renderDeliveryChallans() {
+            const list = document.getElementById('challan-list');
+            document.getElementById('dc-total-badge').innerText = `Total Challans: ${deliveryChallans.length}`;
+
+            list.innerHTML = deliveryChallans.map(dc => `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono font-bold text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">${dc.id}</span>
+                            <span class="text-xs text-slate-400">${dc.date}</span>
+                            <span class="text-[11px] font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">-${dc.qty} Stock Deducted</span>
+                        </div>
+                        <h4 class="font-bold text-sm text-slate-800">${dc.client}</h4>
+                        <p class="text-xs text-slate-600">Item: <strong>${dc.qty} × ${dc.product}</strong> <span class="font-mono text-[11px] text-slate-400">(${dc.sku})</span></p>
+                        <p class="text-[11px] text-slate-500">Vehicle: <strong>${dc.vehicle}</strong> • Serial: <strong>${dc.serial}</strong> • By: ${dc.dispatchedBy}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openWhatsAppModal('${dc.client}', '${dc.phone}', 'Hello ${dc.client}, your Delivery Challan *${dc.id}* for *${dc.qty}x ${dc.product}* has been dispatched via Vehicle *${dc.vehicle}* (Serial: ${dc.serial}). - New Era Solution')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                            <i class="fab fa-whatsapp"></i> Send Challan on WA
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== 9. EMPLOYEE MANAGEMENT LOGIC ====================
+        function renderEmployees() {
+            const grid = document.getElementById('employees-grid');
+            grid.innerHTML = employees.map(emp => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-700 font-extrabold flex items-center justify-center text-sm">
+                            ${emp.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm text-slate-800">${emp.name}</h4>
+                            <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">${emp.role}</span>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-600 space-y-1 pt-1">
+                        <p><i class="fas fa-tools text-slate-400 w-4"></i> ${emp.spec}</p>
+                        <p><i class="fas fa-phone-alt text-slate-400 w-4"></i> ${emp.phone}</p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-[11px] text-slate-500">Assigned Visits: <strong class="text-slate-800">${emp.activeVisits}</strong></span>
+                        <button onclick="openWhatsAppModal('${emp.name}', '${emp.phone}', 'Hi ${emp.name}, New Era Solution has assigned a new Site Visit / Service task to you. Please check CRM.')" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold">
+                            <i class="fab fa-whatsapp"></i> Assign via WA
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addEmployee(e) {
+            e.preventDefault();
+            const newEmp = {
+                id: 'EMP-0' + (employees.length + 1),
+                name: document.getElementById('emp-name').value,
+                role: document.getElementById('emp-role').value,
+                phone: document.getElementById('emp-phone').value,
+                spec: document.getElementById('emp-spec').value || 'HVAC & Pumping Systems',
+                activeVisits: 0
+            };
+            employees.push(newEmp);
+            renderEmployees();
+            closeModal('modal-employee');
+            e.target.reset();
+            showToast(`Employee "${newEmp.name}" added to New Era Solution!`);
+        }
+
+        // ==================== 10. AMC & ANNUAL MAINTENANCE SCHEDULER LOGIC ====================
+        function populateAmcEngineerSelect() {
+            const sel = document.getElementById('amc-engineer');
+            if (!sel) return;
+            sel.innerHTML = employees.map(e => `<option value="${e.name}">${e.name} (${e.role})</option>`).join('');
+        }
+
+        function addMonthsToDate(dateStr, monthsToAdd) {
+            const d = new Date(dateStr);
+            d.setMonth(d.getMonth() + monthsToAdd);
+            return d.toISOString().split('T')[0];
+        }
+
+        function createAmcContract(e) {
+            e.preventDefault();
+            const client = document.getElementById('amc-client').value;
+            const phone = document.getElementById('amc-phone').value;
+            const product = document.getElementById('amc-product').value;
+            const type = document.getElementById('amc-type').value;
+            const freq = document.getElementById('amc-freq').value;
+            const start = document.getElementById('amc-start').value;
+            const fee = Number(document.getElementById('amc-fee').value) || 0;
+            const engineer = document.getElementById('amc-engineer').value;
+
+            let count = 4;
+            let stepMonths = 3;
+            let prefix = 'Q';
+            if (freq.includes('Bi-Monthly')) {
+                count = 6;
+                stepMonths = 2;
+                prefix = 'Visit ';
+            } else if (freq.includes('Half-Yearly')) {
+                count = 2;
+                stepMonths = 6;
+                prefix = 'H';
+            }
+
+            const visits = [];
+            for (let i = 0; i < count; i++) {
+                visits.push({
+                    label: `${prefix}${i + 1} Service`,
+                    date: addMonthsToDate(start, i * stepMonths),
+                    status: i === 0 ? 'Due Soon' : 'Scheduled'
+                });
+            }
+
+            const endDate = addMonthsToDate(start, 12);
+            const newContract = {
+                id: 'AMC-2026-0' + (amcContracts.length + 1),
+                client,
+                phone,
+                product,
+                type,
+                freq,
+                startDate: start,
+                endDate,
+                fee,
+                engineer,
+                visits
+            };
+
+            amcContracts.unshift(newContract);
+
+            notifications.unshift({
+                id: Date.now(),
+                title: `New AMC Scheduled: ${client}`,
+                desc: `${count} preventive visits scheduled for ${product} starting ${visits[0].date}.`,
+                time: 'Just now',
+                unread: true
+            });
+
+            renderAmcContracts();
+            renderNotifications();
+            e.target.reset();
+            showToast(`AMC ${newContract.id} created with ${count} scheduled service reminders!`);
+        }
+
+        function markAmcVisitDone(contractIdx, visitIdx) {
+            const contract = amcContracts[contractIdx];
+            const visit = contract.visits[visitIdx];
+            visit.status = 'Completed';
+
+            // Promote next scheduled visit to Due Soon
+            if (contract.visits[visitIdx + 1] && contract.visits[visitIdx + 1].status === 'Scheduled') {
+                contract.visits[visitIdx + 1].status = 'Due Soon';
+            }
+
+            renderAmcContracts();
+            showToast(`${contract.client} - ${visit.label} marked Completed!`);
+        }
+
+        function pushAmcToPipelineReminder(contractIdx) {
+            const c = amcContracts[contractIdx];
+            const nextVisit = c.visits.find(v => v.status !== 'Completed') || c.visits[0];
+            leads.unshift({
+                id: 'NES-AMC-' + Math.floor(10 + Math.random() * 89),
+                name: c.client,
+                phone: c.phone,
+                product: c.product,
+                stage: 'Reminder',
+                value: c.fee,
+                note: `AMC Service Reminder (${nextVisit.label} due on ${nextVisit.date}) • Engineer: ${c.engineer}`,
+                hsn: '9987',
+                visitBy: c.engineer,
+                siteReq: `${c.type} - ${c.freq} Preventive Maintenance Check`
+            });
+            renderPipeline();
+            showToast(`AMC reminder for ${c.client} added to Stage 6 (Reminder) in Lead Pipeline!`);
+        }
+
+        function renderAmcContracts() {
+            const list = document.getElementById('amc-contracts-list');
+            if (!list) return;
+
+            let dueCount = 0;
+            let totalRev = 0;
+            amcContracts.forEach(c => {
+                totalRev += Number(c.fee);
+                c.visits.forEach(v => {
+                    if (v.status === 'Due Soon') dueCount++;
+                });
+            });
+
+            document.getElementById('amc-due-badge').innerText = dueCount;
+            document.getElementById('amc-due-badge').classList.toggle('hidden', dueCount === 0);
+            document.getElementById('amc-active-count').innerText = `${amcContracts.length} Contracts`;
+            document.getElementById('amc-upcoming-count').innerText = `${dueCount} Due Soon`;
+            document.getElementById('amc-total-rev').innerText = '₹' + totalRev.toLocaleString('en-IN');
+
+            list.innerHTML = amcContracts.map((c, cIdx) => {
+                const nextDue = c.visits.find(v => v.status !== 'Completed');
+                return `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs font-bold bg-purple-100 text-purple-800 px-2 py-0.5 rounded">${c.id}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded ${getProductBadgeColor(c.product)}">${c.product}</span>
+                                    <span class="text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded">${c.type}</span>
+                                </div>
+                                <h4 class="font-bold text-sm text-slate-900 mt-1.5">${c.client} <span class="text-xs font-normal text-slate-500">(${c.phone})</span></h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Valid: <strong>${c.startDate}</strong> to <strong>${c.endDate}</strong> • Plan: <strong>${c.freq}</strong> • Engineer: <strong>${c.engineer}</strong></p>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-extrabold text-sm text-slate-900 block">₹${Number(c.fee).toLocaleString('en-IN')}/yr</span>
+                                <div class="flex items-center gap-1.5 mt-1.5">
+                                    <button onclick="pushAmcToPipelineReminder(${cIdx})" title="Send to Lead Pipeline Reminder Stage" class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 hover:bg-purple-200 text-[11px] font-semibold">
+                                        <i class="fas fa-columns mr-1"></i>Pipeline Reminder
+                                    </button>
+                                    <button onclick="openWhatsAppModal('${c.client}', '${c.phone}', 'Hello ${c.client}, Annual Maintenance (AMC) reminder from *New Era Solution* for your ${c.product}. Next preventive service (${nextDue ? nextDue.label : 'Routine'}) is scheduled on *${nextDue ? nextDue.date : c.endDate}*. Engineer ${c.engineer} will visit.')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center gap-1">
+                                        <i class="fab fa-whatsapp"></i> Remind
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Visit Milestone Chips -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200/80">
+                            ${c.visits.map((v, vIdx) => {
+                    const style = v.status === 'Completed'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : v.status === 'Due Soon'
+                            ? 'bg-amber-50 border-amber-300 text-amber-900 ring-1 ring-amber-300'
+                            : 'bg-white border-slate-200 text-slate-600';
+                    return `
+                                    <div class="p-2.5 rounded-xl border ${style} text-xs flex flex-col justify-between gap-1.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-bold text-[11px]">${v.label}</span>
+                                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${v.status === 'Completed' ? 'bg-emerald-200/70' : v.status === 'Due Soon' ? 'bg-amber-200' : 'bg-slate-100'}">${v.status}</span>
+                                        </div>
+                                        <p class="text-[11px] font-mono">${v.date}</p>
+                                        ${v.status !== 'Completed' ? `
+                                            <button onclick="markAmcVisitDone(${cIdx}, ${vIdx})" class="w-full mt-0.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-semibold transition">
+                                                <i class="fas fa-check mr-1"></i>Mark Done
+                                            </button>
+                                        ` : `<span class="text-[10px] text-emerald-700 font-semibold"><i class="fas fa-check-circle"></i> Serviced</span>`}
+                                    </div>
+                                `;
+                }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 11. REPORTS & INTERACTIVE CHARTS LOGIC ====================
+        function renderAnalyticsCharts() {
+            if (typeof Chart === 'undefined') return;
+
+            // 1. Monthly Revenue vs Dispatch Chart
+            const ctxMonthly = document.getElementById('chart-monthly-sales');
+            if (ctxMonthly) {
+                if (monthlySalesChart) monthlySalesChart.destroy();
+                monthlySalesChart = new Chart(ctxMonthly, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                        datasets: [
+                            {
+                                label: 'Invoiced Revenue (₹ Lakhs)',
+                                data: [11.2, 13.8, 12.5, 15.9, 16.2, 18.45],
+                                backgroundColor: '#2563eb',
+                                borderRadius: 8
+                            },
+                            {
+                                label: 'Material Dispatched (₹ Lakhs)',
+                                data: [9.8, 12.1, 11.4, 14.2, 15.0, 17.1],
+                                backgroundColor: '#10b981',
+                                borderRadius: 8
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+                        scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+                    }
+                });
+            }
+
+            // 2. Product Share Doughnut Chart
+            const ctxProd = document.getElementById('chart-product-share');
+            if (ctxProd) {
+                if (productShareChart) productShareChart.destroy();
+                const categories = ['Cold Storage', 'Air Condition', 'Heat Pump', 'Pressure Pump', 'Recirculation Pump'];
+                const prodTotals = categories.map(cat => {
+                    const liveSum = leads.filter(l => l.product === cat).reduce((s, l) => s + Number(l.value), 0);
+                    return liveSum || 120000;
+                });
+
+                productShareChart = new Chart(ctxProd, {
+                    type: 'doughnut',
+                    data: {
+                        labels: categories,
+                        datasets: [{
+                            data: prodTotals,
+                            backgroundColor: ['#14b8a6', '#2563eb', '#f97316', '#6366f1', '#0ea5e9'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } }
+                    }
+                });
+            }
+
+            // 3. Live Pipeline Stage Value Bar Chart
+            const ctxStages = document.getElementById('chart-pipeline-stages');
+            if (ctxStages) {
+                if (pipelineStagesChart) pipelineStagesChart.destroy();
+                const stageLabels = STAGES.map(s => s.label);
+                const stageValues = STAGES.map(s => leads.filter(l => l.stage === s.id).reduce((sum, l) => sum + Number(l.value), 0));
+
+                pipelineStagesChart = new Chart(ctxStages, {
+                    type: 'bar',
+                    data: {
+                        labels: stageLabels,
+                        datasets: [{
+                            label: 'Stage Pipeline Value (₹)',
+                            data: stageValues,
+                            backgroundColor: ['#64748b', '#3b82f6', '#6366f1', '#f59e0b', '#10b981', '#a855f7'],
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: '#f1f5f9' },
+                                ticks: { callback: val => '₹' + (val / 1000) + 'k' }
+                            },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>
