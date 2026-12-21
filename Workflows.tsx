@@ -1,3 +1,4 @@
+import { FollowHistory } from "./Sales";
 import React, { useState, useEffect } from "react";
 import {
   Phone,
@@ -293,140 +294,72 @@ export function Workflows(c: Ctx) {
         )}
       </>
     );
-  if (page === "Leads")
+  if (page === "Followups")
     return (
-      <div className="wfScroll">
-        <table>
-          <thead>
-            <tr>
-              {[
-                "Lead",
-                "Phone",
-                "Contact",
-                "System",
-                "Stage",
-                "Next follow-up",
-                "Assigned to",
-                "Created",
-              ].map((k) => (
-                <th key={k}>{k}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((x) => (
-              <tr key={x.id}>
-                <td>
-                  {open(
-                    x,
-                    <>
-                      <strong>{x.Customer}</strong>
-                      <small>{x.City}</small>
-                    </>,
-                  )}
-                </td>
-                <td>{x.Phone}</td>
-                <td>
-                  {c.isDemo(x) ? (
-                    <span
-                      className="wfActions"
-                      title="Calls and messages disabled in demo"
-                    >
-                      <Phone />
-                      <MessageCircle />
-                    </span>
-                  ) : (
-                    <div className="wfActions">
-                      <a
-                        aria-label={"Call " + x.Customer}
-                        href={"tel:" + x.Phone}
+      <>
+        {tabs("Upcoming follow-ups", "History")}
+        {tab === 1 ? (
+          items
+            .filter((x) => x.Journal || x.DoneOn)
+            .map((x) => (
+              <details key={x.id} className="followArchive">
+                <summary>
+                  {x.Customer} · {x.Phone}
+                </summary>
+                <FollowHistory lead={x} get={get} />
+              </details>
+            ))
+        ) : (
+          <div className="wfGrid follow activeFollow">
+            {["Today", "Overdue", "Upcoming", "Unscheduled"].map((k) => {
+              const group = items
+                .filter((x) => schedule(x) === k)
+                .sort((a, b) => a.Followup?.localeCompare(b.Followup));
+              return (
+                <div key={k}>
+                  <h3>
+                    {k} · {group.length}
+                  </h3>
+                  {group.map((x) => (
+                    <div className="wfCard" key={x.id}>
+                      {open(
+                        x,
+                        <>
+                          <strong>{x.Customer}</strong>
+                          <small>
+                            {x.Phone} · {x.Followup}
+                          </small>
+                          <small>
+                            {get(x.Assigned)?.Name} · {x.Equipment}
+                          </small>
+                        </>,
+                      )}
+                      <button
+                        className="primary"
+                        onClick={() => start("Contact", { id: x.id })}
                       >
-                        <Phone />
-                      </a>
-                      <a
-                        aria-label={"Message " + x.Customer}
-                        href={
-                          "https://wa.me/" +
-                          (digits(x.Phone).length === 10 ? "91" : "") +
-                          digits(x.Phone)
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <MessageCircle />
-                      </a>
-                    </div>
-                  )}
-                </td>
-                <td>{x.Equipment}</td>
-                <td>{badge(x.Stage)}</td>
-                <td>
-                  <div className="followDate">
-                    {schedule(x) === "Done" ? "Done" : x.Followup || "—"}
-                    {x.Followup && schedule(x) !== "Done" && (
+                        Log follow-up
+                      </button>
                       <button
                         onClick={() => run("follow", "Leads", { id: x.id })}
                       >
                         Mark done
                       </button>
-                    )}
-                  </div>
-                </td>
-                <td>{get(x.Assigned)?.Name || "—"}</td>
-                <td>{x.created?.slice(0, 10)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!items.length && empty}
-      </div>
-    );
-  if (page === "Followups")
-    return (
-      <div className="wfGrid follow">
-        {["Today", "Overdue", "Upcoming", "Done", "Unscheduled"].map((k) => {
-          const group = items
-            .filter((x) => schedule(x) === k)
-            .sort((a, b) => a.Followup?.localeCompare(b.Followup));
-          return (
-            <div key={k}>
-              <h3>
-                {k} · {group.length}
-              </h3>
-              {group.map((x) => (
-                <div className="wfCard" key={x.id}>
-                  {open(
-                    x,
-                    <>
-                      <strong>{x.Customer}</strong>
-                      <small>
-                        {x.Phone} · {x.DoneOn || x.Followup}
-                      </small>
-                      <small>{get(x.Assigned)?.Name}</small>
-                    </>,
-                  )}
-                  {k !== "Done" && (
-                    <button
-                      onClick={() => run("follow", "Leads", { id: x.id })}
-                    >
-                      Mark done
-                    </button>
-                  )}
-                  {x.Stage !== "Completed" && (
-                    <button
-                      onClick={() =>
-                        start("Reschedule", { id: x.id, Followup: day() })
-                      }
-                    >
-                      Reschedule
-                    </button>
-                  )}
+                      <button
+                        onClick={() =>
+                          start("Reschedule", { id: x.id, Followup: day() })
+                        }
+                      >
+                        Reschedule
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
+        )}
+      </>
     );
   if (page === "Visits")
     return (
@@ -440,7 +373,9 @@ export function Workflows(c: Ctx) {
                 x,
                 <>
                   <small>
-                    SV-{x.id.slice(0, 6)} · {x.Scheduled.replace("T", " ")}
+                    SV-{x.id.slice(0, 6)} ·{" "}
+                    {(x["Visited at"] || x.Scheduled).replace("T", " ")} ·
+                    Created {new Date(x.created).toLocaleDateString("en-IN")}
                   </small>
                   <strong>{name(x)}</strong>
                   <span>{x.Location}</span>
@@ -468,6 +403,27 @@ export function Workflows(c: Ctx) {
                   Start report
                 </button>
               )}
+              {tab === 1 &&
+                x.Met === "Yes" &&
+                get(x.Lead)?.LatestVisit === x.id &&
+                get(x.Lead)?.Step === "Quotation" &&
+                can("Quotes") && (
+                  <button
+                    onClick={() =>
+                      start("Quotes", {
+                        Lead: x.Lead,
+                        FromVisit: x.id,
+                        Items:
+                          x.Products ||
+                          JSON.stringify([
+                            [x["Bill of materials"] || x.Materials, "1", "0"],
+                          ]),
+                      })
+                    }
+                  >
+                    Create quotation
+                  </button>
+                )}
             </>
           ),
           "pairs",

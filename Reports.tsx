@@ -1,9 +1,20 @@
+import { excel } from "./Related";
+import { day } from "./model";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { payable, type Row } from "./model";
 import { dateOf, progress, metricModules } from "./business";
 const groups = {
-  Sales: ["Leads", "Visits", "Quotes", "Payments"],
+  Sales: [
+    "Leads",
+    "Follow-ups",
+    "Lead sources",
+    "Conversion funnel",
+    "Employee performance",
+    "Visits",
+    "Quotes",
+    "Payments",
+  ],
   Operations: [
     "Stock",
     "Challans",
@@ -12,7 +23,8 @@ const groups = {
     "Complaints",
     "Warranties",
   ],
-  People: ["Expenses", "Advances", "Payroll", "Targets"],
+  Money: ["Collection and dues"],
+  People: ["Attendance", "Expenses", "Advances", "Payroll", "Targets"],
 };
 const fields: Row = {
   Leads: "Phone Equipment Stage Followup Assigned",
@@ -49,7 +61,163 @@ export function Reports({
     [from, a] = useState(""),
     [to, b] = useState(""),
     [ready, show] = useState(false);
-  const sections = selected.filter(can).map((k) => {
+  const access = (k: string) =>
+    k === "Collection and dues"
+      ? can("Quotes") && can("Payments")
+      : [
+            "Follow-ups",
+            "Lead sources",
+            "Conversion funnel",
+            "Employee performance",
+          ].includes(k)
+        ? can("Leads")
+        : k === "Attendance"
+          ? can("Payroll")
+          : can(k);
+  const sections = selected.filter(access).map((k) => {
+    const between = (s: string) => (!from || s >= from) && (!to || s <= to);
+    if (k === "Conversion funnel" || k === "Employee performance") {
+      const leads = items.filter(
+        (x) => x.kind === "Leads" && between(dateOf(x)),
+      );
+      const won = (x: Row) =>
+        ["Payment", "Dispatch", "Installation", "Completed"].includes(x.Stage);
+      if (k === "Employee performance")
+        return {
+          k,
+          header: [
+            "Assigned to",
+            "Enquiries",
+            "Paid or later",
+            "Lost",
+            "Completed",
+          ],
+          data: [...new Set(leads.map((l) => l.Assigned))].map((id) => {
+            const assigned = leads.filter((x) => x.Assigned === id);
+            return [
+              get(id)?.Name || "Unassigned",
+              String(assigned.length),
+              String(assigned.filter(won).length),
+              String(assigned.filter((x) => x.Stage === "Lost").length),
+              String(assigned.filter((x) => x.Stage === "Completed").length),
+            ];
+          }),
+        };
+      return {
+        k,
+        header: ["Current stage", "Count", "Share"],
+        data: [
+          "Lead",
+          "Visit",
+          "Quotation",
+          "Payment",
+          "Dispatch",
+          "Installation",
+          "Completed",
+          "Lost",
+        ].map((s) => {
+          const n = leads.filter((x) => x.Stage === s).length;
+          return [
+            s,
+            String(n),
+            Math.round((100 * n) / (leads.length || 1)) + "%",
+          ];
+        }),
+      };
+    }
+    if (k === "Attendance")
+      return {
+        k,
+        header: ["Employee", "Date", "In", "Out"],
+        data: items
+          .filter((x) => x.kind === "Attendance" && between(x.Date))
+          .map((x) => [get(x.by)?.Name || "", x.Date, x.In, x.Out || ""]),
+      };
+    if (k === "Lead sources") {
+      const counts = new Map<string, number>();
+      for (const l of items.filter(
+        (x) => x.kind === "Leads" && between(dateOf(x)),
+      ))
+        counts.set(
+          l.Source || "Unknown",
+          (counts.get(l.Source || "Unknown") || 0) + 1,
+        );
+      return {
+        k,
+        header: ["Source", "Leads"],
+        data: [...counts].map(([s, n]) => [s, String(n)]),
+      };
+    }
+    if (k === "Follow-ups")
+      return {
+        k,
+        header: [
+          "Lead",
+          "Customer",
+          "Date",
+          "Employee",
+          "Outcome",
+          "Remark",
+          "Next action",
+        ],
+        data: items
+          .filter((x) => x.kind === "Leads")
+          .flatMap((x) =>
+            (JSON.parse(x.Journal || "[]") as Row[])
+              .filter((j) => between(dateOf(j)))
+              .map((j) => [
+                x.Code,
+                x.Customer,
+                dateOf(j),
+                get(j.by)?.Name || "",
+                j.Outcome,
+                j.Remark,
+                j.Next,
+              ]),
+          ),
+      };
+    if (k === "Collection and dues")
+      return {
+        k,
+        header: [
+          "Project",
+          "Stage",
+          "Quotation",
+          "Contract",
+          "Received",
+          "Balance",
+          "Due",
+          "Overdue",
+          "Collected",
+        ],
+        data: items
+          .filter(
+            (x) =>
+              x.kind === "Quotes" &&
+              x.State !== "Draft" &&
+              x.Decision !== "Not buying" &&
+              between(x.Date),
+          )
+          .map((x) => {
+            const l = get(x.Lead),
+              total = payable(x),
+              paid = rows
+                .filter((p) => p.Quote === x.id)
+                .reduce((a, p) => a + Number(p.Amount), 0),
+              balance = (total - paid).toFixed(2);
+            return [
+              l.Code + " · " + l.Customer,
+              l.Stage,
+              x.id.slice(0, 6),
+              String(total),
+              paid.toFixed(2),
+              balance,
+              x.Due || "",
+              x.Due && x.Due < day() ? balance : "0",
+              total ? Math.round((paid / total) * 100) + "%" : "—",
+            ];
+          }),
+      };
     const keys = fields[k].split(" ");
     const data = items
       .filter(
@@ -139,7 +307,7 @@ export function Reports({
         {Object.entries(groups).map(([group, keys]) => (
           <div key={group}>
             <h3>{group}</h3>
-            {keys.filter(can).map((k) => (
+            {keys.filter(access).map((k) => (
               <label key={k}>
                 <input
                   type="checkbox"
@@ -158,38 +326,45 @@ export function Reports({
           </div>
         ))}
       </div>
-      <div className="wfTabs">
-        <label>
-          From
-          <input type="date" value={from} onChange={(e) => a(e.target.value)} />
-        </label>
-        <label>
-          Through
-          <input type="date" value={to} onChange={(e) => b(e.target.value)} />
-        </label>
-        <button
-          className="primary"
-          disabled={!selected.length || (!!to && to < from)}
-          onClick={() => show(true)}
-        >
-          Generate report
-        </button>
+      <div className="reportBody">
+        <div className="wfTabs">
+          <label>
+            From
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => a(e.target.value)}
+            />
+          </label>
+          <label>
+            Through
+            <input type="date" value={to} onChange={(e) => b(e.target.value)} />
+          </label>
+          <button
+            className="primary"
+            disabled={!selected.length || (!!to && to < from)}
+            onClick={() => show(true)}
+          >
+            Generate report
+          </button>
+          {ready && (
+            <>
+              <button onClick={() => excel("Reports", sections)}>Excel</button>
+              <button onClick={download}>Download CSV</button>
+              <button onClick={() => window.print()}>Print / PDF</button>
+            </>
+          )}
+        </div>
         {ready && (
           <>
-            <button onClick={download}>Download CSV</button>
-            <button onClick={() => window.print()}>Print</button>
+            {output}
+            {createPortal(
+              <div className="printReports">{output}</div>,
+              document.body,
+            )}
           </>
         )}
       </div>
-      {ready && (
-        <>
-          {output}
-          {createPortal(
-            <div className="printReports">{output}</div>,
-            document.body,
-          )}
-        </>
-      )}
     </div>
   );
 }

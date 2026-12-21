@@ -1,6 +1,24 @@
-﻿# NewEra Solutions CRM
+# NewEra Solutions CRM
+
+See [progress.md](progress.md) for the project context, completed workflows, verification history and remaining work.
 
 An operations CRM for installation and maintenance companies working with air conditioners, heat pumps, recirculation pumps, pressure pumps and solar cold storage. The intended product is an industrial SaaS platform. The current implementation supports one company per deployment.
+
+## Managing leads
+
+Use **Leads → New lead** to capture a call. The form starts with the signed-in person as owner and a follow-up for today. Save opens the enquiry. You can also save and log the first follow-up or enter another lead. A matching phone offers the existing record or a separate enquiry. The Customers view groups numbers by their last ten digits, so confirm the name on shared numbers.
+
+Use **Log follow-up** for the result and a remark. Callback outcomes ask for a date. A successful conversation advances to the visit. A lost outcome requires a reason and can be reopened. The Follow-ups tab separates scheduled calls from history. Edit a lead to add an address, budget or collaborators. Assignment does not change permissions.
+
+The pipeline and the lead header open the next required form. Selecting a later milestone prompts you to finish the required step. A site report needs the engineer’s visit date, meeting result, GPS and a photo. If the client was absent, reschedule the visit. If present, choose inventory or enter custom materials in one bill of materials. Sales and admins can quote by default. The admin can grant quotation access to other employees.
+
+Payments shows balances by status and searchable numbered receipts. Grant Payments access to an Accounts employee to let them collect payments. The lead page keeps dispatch and installation actions with the admin. Warehouse and field teams can still use their permitted modules. A new installation copies the visit location, requirements, engineer and dispatched items. GPS capture shows the site address. Choosing **Look up GPS address via OpenStreetMap** sends the coordinates to Nominatim and requires internet access.
+
+Calendar combines permitted work records by date. Select a tile to view the day’s agenda. Users with Leads access can create and complete shared tasks and appointments. Orders come from confirmed or paid quotations.
+
+Use **Template** for the spreadsheet headings and valid equipment names. Upload up to 500 rows per batch, up to 3 MB, as CSV or XLSX. Use text phone numbers and YYYY-MM-DD dates. A duplicate phone cancels the batch. The spreadsheet library loads on demand.
+
+Dashboard attendance supports one punch in and out per India calendar day. Payroll still uses manually entered worked days. Only the owner posts announcements. Reports include interactions, lead sources, stage distribution, employee performance, attendance, and quote balances by due date. Export selected reports as CSV or Excel, or print to PDF.
 
 ## Project context and architecture
 
@@ -65,7 +83,7 @@ HR can approve or reject other employees' claims, mark separate payments and rec
 
 Analytics is the final sidebar destination. The owner can grant employees Analytics alongside the relevant modules. The 3, 6 and 12 month charts use collected payments, salary totals including reimbursements, and separately paid expenses. Older claims without a recorded payout date use the expense date. Net cash flow requires access to all three sources. Lead and equipment charts show the current pipeline across all dates. Analytics includes any earlier sample records still in this workspace.
 
-Select a lead to schedule work or issue a quote. Saved records advance stages, which can also be edited manually. Payment balances are tracked per quote. Reports store location and capture time alongside images, without rewriting image EXIF. The dashboard flags stock, warranty and follow-up reminders. Open lists refresh every 20 seconds. Refresh before editing if another user just made changes.
+Select a lead to schedule work or issue a quote. Completed actions advance stages automatically. Payment balances are tracked per quote. Reports store location and capture time alongside images, without rewriting image EXIF. The dashboard flags stock, warranty and follow-up reminders. Open lists refresh every 20 seconds. Refresh before editing if another user just made changes.
 
 This is a single-company pilot. Records including compressed images share a versioned JSONB row. For a large deployment split this into indexed tables and private object storage. Sessions are in memory. Before public use configure HTTPS, backups, access reviews, request limits and monitoring. Confirm payroll calculations and document wording before issuing paperwork. Experience letters use today's date as the end date.
 
@@ -75,7 +93,7 @@ HR manages payroll, expenses and complaints. Sales / Installation handles leads 
 
 In Employees, select an active employee and choose View as employee. The owner session switches to that employee's permissions across tabs. Changes are real. Use Return to Admin to switch back. The database records switch events in impersonation_events. No employee password is needed.
 
-Select an inventory product when quoting to retain its identity and unit. Mark labour as a service to omit it from delivery. Create a challan from a quotation or select a customer in Delivery challans. The latest quotation is selected automatically. Choose a different quotation or Manual delivery as needed. Verify older free-text items against inventory before dispatch. Remove lines or reduce quantities for partial deliveries. Editing a saved challan adjusts stock by the net difference. Legacy challans without a quotation link cannot automatically count toward a specific quote.
+Select an inventory product when quoting to retain its identity and unit. Mark labour as a service to omit it from delivery. Create a challan from a quotation or select a customer in Delivery challans. The latest eligible quotation is selected automatically. You can select another eligible quotation for the same customer. Verify older free-text items against inventory before dispatch. Remove lines or reduce quantities for partial deliveries. Editing a saved challan adjusts stock by the net difference. Legacy challans without a quotation link cannot automatically count toward a specific quote.
 
 In Inventory, select an item and choose Assign inventory to reserve stock for an employee and optionally a customer. Select Dispatch from on the matching challan line to use assigned stock. Use Stock assignments to return the unused balance. Employees with site visit or installation access can see their remaining assignments on their dashboard.
 
@@ -84,7 +102,7 @@ In Inventory, select an item and choose Assign inventory to reserve stock for an
 - Leads and Follow-ups share access. Marking a follow-up done clears its reminder. Rescheduling sets the next date. Site visits have separate scheduled and reported views. Warranty search accepts a phone number from a signed-in user with warranty access.
 - Save a draft after selecting a customer. Completing a quotation fixes the prices and GST. The buying decision stays editable. Drafts cannot receive a payment or supply a challan.
 - Set PUBLIC_URL to an accessible HTTPS origin before sharing links. Anyone with the link can see that quotation, including its customer name, commercial terms and payment QR. Treat the URL like a private document. The blue tick records the first retrieval of that online copy, including staff or automated opens. It cannot identify the viewer or detect offline PDF reads.
-- Dispatch defaults to paid or partially paid quotations. Include unpaid customers to make an exception. Unpaid and manual delivery require a reason. Record the driver, vehicle registration and model. History retains subsequent edits and their prior versions. No history is reconstructed for past edits.
+- Set **Dispatch minimum (%)** in Company settings. The default is 70%. A challan requires a matching quotation with enough receipts to reach the minimum. Record the driver, registration and model. An e-way bill number and photo are optional. History preserves prior versions.
 - Add item and Receive stock increase the matching balance. Matching ignores case and spacing. Units must match. Enter a GRN or let the system generate one. Edit changes the current balance directly. Receipts list stock received through the add flow. Departments are fixed. Existing departments remain available on employee profiles.
 - The owner's expenses are approved for separate payment automatically. Reviewers may approve a rejected claim. Mark paid only after settlement. Payroll settings determine the monthly divisor and hourly overtime rate. Gross equals monthly salary prorated by worked days plus overtime and incentives. Blank days use the full divisor. Deductions and advances reduce net pay. Approved salary claims through the pay date increase the payout once. Historical payments retain their saved totals.
 - Grant Reports along with the desired source modules. Choose one or more data sets and a date range to preview, print or export CSV. Dates use the record date, scheduled date or creation date in that order. KRA & KPI management supports monthly activity counts, collections and manual custom measurements. Automatic metrics require the relevant source permission.

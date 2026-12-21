@@ -1,4 +1,7 @@
-﻿import React, { useState, useEffect } from "react";
+import { callbacks, localTime } from "./flow";
+import { Receipts, CalendarView, GPSPoint } from "./Operations";
+import "./operations.css";
+import React, { useState, useEffect } from "react";
 import { demo } from "./samples";
 import { Analytics } from "./Analytics";
 import { Popup, FitGrid, RecordView } from "./Popup";
@@ -59,10 +62,13 @@ import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "@fontsource/inter/latin-700.css";
 import "./style.css";
-import { Target, CalendarClock, Files } from "lucide-react";
+import { Phone, Target, CalendarClock, Files } from "lucide-react";
 import { Workflows, SharedQuote, StockInput } from "./Workflows";
 import { pay, digits, metricModules } from "./business";
 import "./workflows.css";
+import { Related, ShiftBar } from "./Related";
+import { LeadDesk, LeadPage, Overview, leadStage } from "./Sales";
+import "./sales.css";
 const icons = [
   LayoutDashboard,
   Contact,
@@ -83,6 +89,7 @@ const icons = [
   Settings,
   Target,
   Coins,
+  CalendarClock,
   Settings,
 ];
 const titles: Row = {
@@ -100,6 +107,7 @@ const titles: Row = {
   Roles: "Roles & permissions",
 };
 const singular: Row = {
+  Tasks: "Calendar entry",
   Leads: "Lead",
   Visits: "Site visit",
   Quotes: "Quotation",
@@ -214,26 +222,55 @@ function App() {
     [search, find] = useState(""),
     [form, open] = useState(pub ? "Complaints" : ""),
     [v, edit] = useState<Row>({}),
-    [doc, preview] = useState<Row>(),
+    [focus, selectLead] = useState(""),
+    [doc, showRecord] = useState<Row>(),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
   const rows: Row[] = data.rows || [],
     references: Row[] = [...rows, ...(data.refs || [])],
     get = (id: string) => references.find((x) => x.id === id)!,
     list = (k: string) => rows.filter((x) => x.kind === k);
+  const preview = (r?: Row) => {
+    if (r?.kind === "Leads") {
+      selectLead(r.id);
+      window.scrollTo(0, 0);
+    } else showRecord(r);
+  };
   const me = get(data.user),
     staff = me?.Panel === "Employee",
     co = list("Company")[0] || { Name: "NewEra Solutions" },
     today = day();
+  const [desk, setDesk] = useState<Row>({});
   const [month, setMonth] = useState(day().slice(0, 7));
   const can = (k: string) =>
-    me && allowed(me, rows, k === "Followups" ? "Leads" : k);
+    me &&
+    (k === "Calendar"
+      ? [
+          "Leads",
+          "Visits",
+          "Quotes",
+          "Payments",
+          "Challans",
+          "Installations",
+          "Complaints",
+          "Assignments",
+        ].some((m) => allowed(me, rows, m))
+      : allowed(
+          me,
+          rows,
+          ["Followups", "Customers", "Projects", "Calendar"].includes(k)
+            ? "Leads"
+            : k === "Attendance"
+              ? "Payroll"
+              : k,
+        ));
   const share = (x: Row) =>
     data.url?.replace(/\/complaint$/, "/quotation#") + x.ShareToken;
   const canReview = (x: Row) =>
     can("ReviewExpenses") && (!staff || x.by !== me.id);
   const name = (x: Row): string =>
     (x?.kind === "Assignments" ? get(x.Employee)?.Name : "") ||
+    x?.Title ||
     x?.Customer ||
     x?.Name ||
     get(x?.Lead)?.Customer ||
@@ -258,6 +295,11 @@ function App() {
     return references.filter(
       (x) =>
         x.kind === kind &&
+        (form !== "Tasks" ||
+          kind !== "Team" ||
+          (x.CalendarAccess
+            ? x.CalendarAccess === "yes"
+            : allowed(x, rows, "Tasks"))) &&
         (!["Assignments", "Targets", "Advances"].includes(form) ||
           kind !== "Team" ||
           x.Panel === "Employee") &&
@@ -270,7 +312,27 @@ function App() {
         (x.id === v.Engineer ||
           x.id === v.Assigned ||
           x.Access !== "Disabled") &&
-        (kind !== "Quotes" || (x.State !== "Draft" && balance(x) > 0)) &&
+        (kind !== "Leads" ||
+          x.id === v.Lead ||
+          (form === "Visits"
+            ? x.Step === "Visit" &&
+              !references.some(
+                (r) =>
+                  r.kind === "Visits" &&
+                  r.Lead === x.id &&
+                  r.Status === "Scheduled",
+              )
+            : form === "Installations"
+              ? !!x.JobDefaults
+              : form === "Quotes"
+                ? x.Step === "Quotation" ||
+                  (x.Step === "Payment" &&
+                    get(x.ActiveQuote)?.PaymentState === "Unpaid")
+                : true)) &&
+        (kind !== "Quotes" ||
+          (x.State !== "Draft" &&
+            x.Decision !== "Not buying" &&
+            balance(x) > 0)) &&
         (kind !== "Stock" || +x.Quantity > 0),
     );
   }
@@ -307,13 +369,22 @@ function App() {
         "Pending",
         "Open",
       ].includes(status(x)) ||
+      (x.kind === "Quotes" &&
+        x.Due &&
+        x.Due < today &&
+        x.Decision !== "Not buying" &&
+        x.State !== "Draft" &&
+        balance(x) > 0) ||
       (!x.DoneOn &&
         x.Followup &&
         x.Followup <= today &&
-        x.Stage !== "Completed") ||
-      (x.Status === "Scheduled" && x.Scheduled.slice(0, 10) <= today),
+        x.Step === "Follow-up") ||
+      (["Scheduled", "Open"].includes(x.Status) &&
+        x.Scheduled?.slice(0, 10) <= today),
   );
   function nav(k: string) {
+    setDesk({});
+    selectLead("");
     toggle(false);
     filterStage("");
     lookup("");
@@ -325,10 +396,31 @@ function App() {
   function start(k: string, x: Row = {}) {
     const initial: Row = {};
     for (const [f, t] of Object.entries(forms[k] || {})) {
-      if (t.includes("|")) initial[f] = t.split("|")[0];
+      if (t.includes("|") && f !== "Met") initial[f] = t.split("|")[0];
       if (t === "date" && f === "Date") initial[f] = today;
       if (t === "month") initial[f] = today.slice(0, 7);
       if (t === "items") initial[f] = '[["","1","0"]]';
+    }
+    if (k === "Leads" && !x.id)
+      Object.assign(initial, {
+        Assigned: me.id,
+        Followup: today,
+        Source: "Phone",
+      });
+    if (["Contact", "Reschedule"].includes(k))
+      Object.assign(initial, {
+        Outcome: "Interested",
+        Followup: today,
+      });
+    if (k === "Visits" && x.Status === "Reported" && !x["Visited at"])
+      x = { ...x, "Visited at": localTime() };
+    if (k === "Payments" && x.Quote)
+      initial.Amount = balance(get(x.Quote)).toFixed(2);
+    if (k === "Installations" && !x.id && x.Lead)
+      Object.assign(initial, JSON.parse(get(x.Lead)?.JobDefaults || "{}"));
+    if (k === "Quotes" && x.Lead && !x.id) {
+      const bom = get(x.Lead)?.BOM;
+      if (bom && !x.FromVisit) x = { ...x, Items: bom };
     }
     if (k === "Targets")
       initial.KPI =
@@ -339,20 +431,7 @@ function App() {
       ...(["Payroll", "Advances"].includes(k) ? { Month: month } : {}),
       ...x,
     };
-    if (
-      k === "Challans" &&
-      (x.Exception ||
-        get(x.Quotation)?.PaymentState === "Unpaid" ||
-        (x.Lead &&
-          !x.Quotation &&
-          !references.some(
-            (r) =>
-              r.kind === "Quotes" &&
-              r.Lead === x.Lead &&
-              ["Paid", "Partial"].includes(r.PaymentState),
-          )))
-    )
-      next.Allow = "yes";
+
     if (k === "Challans") {
       next.Recipient ??= get(x.Lead)?.Customer || "";
       edit(
@@ -392,11 +471,33 @@ function App() {
         location.reload();
         return;
       }
-      set(["login", "load"].includes(action) ? result : await api("load"));
+      const fresh = ["login", "load"].includes(action)
+        ? result
+        : await api("load");
+      set(fresh);
+      if (action === "save" && kind === "Leads" && !values.id) {
+        nav("Leads");
+        selectLead(result.id);
+      }
+      if (
+        action === "follow" &&
+        ["Requested site visit", "Requested quotation"].includes(values.Outcome)
+      ) {
+        selectLead(values.id);
+      }
+      if (action === "import") nav("Leads");
       if (action === "impersonate" || action === "restore") nav("Overview");
       open("");
       preview(undefined);
       edit({});
+      if (kind === "Leads" && action === "save" && !values.id) {
+        if (values.After === "follow") start("Contact", { id: result.id });
+        if (values.After === "another") {
+          nav("Leads");
+          start("Leads");
+        }
+      }
+      return true;
     } catch (e: any) {
       if (e.status === 401 && me) {
         expire();
@@ -456,16 +557,39 @@ function App() {
     );
     return () => clearInterval(timer);
   }, [me, form, doc, data.rev]);
+  const interaction = ["Contact", "Reschedule", "Note"].includes(form);
+  const duplicate =
+    form === "Leads" &&
+    digits(v.Phone).length >= 7 &&
+    list("Leads").find(
+      (r) =>
+        r.id !== v.id &&
+        digits(r.Phone).slice(-10) === digits(v.Phone).slice(-10) &&
+        digits(get(v.id)?.Phone).slice(-10) !== digits(v.Phone).slice(-10),
+    );
+  const lost = ["Not interested", "Purchased elsewhere"].includes(v.Outcome);
   const schema =
-    form === "Login"
-      ? { Username: "text", Password: "password" }
-      : form === "Review"
-        ? { Status: "With salary|Separate|Rejected", Payout: mode }
-        : form === "WhatsApp"
-          ? { phone: "tel", message: "area" }
-          : form === "Reschedule"
-            ? { Followup: "date" }
-            : forms[form] || {};
+    form === "Note"
+      ? { Remark: "area" }
+      : form === "Contact"
+        ? {
+            Outcome:
+              "Interested|Needs more time|Call not answered|Phone switched off|Price too high|Requested site visit|Requested quotation|Ready to purchase|Not interested|Purchased elsewhere|Completed",
+            Remark: lost ? "area" : "area?",
+            ...(callbacks.includes(v.Outcome) ? { Followup: "date" } : {}),
+          }
+        : form === "Login"
+          ? { Username: "text", Password: "password" }
+          : form === "Review"
+            ? { Status: "With salary|Separate|Rejected", Payout: mode }
+            : form === "WhatsApp"
+              ? { phone: "tel", message: "area" }
+              : form === "Reschedule"
+                ? {
+                    Followup: "date",
+                    Remark: "area?",
+                  }
+                : forms[form] || {};
   const closePopup = () => {
     if (busy) return;
     warn("");
@@ -489,15 +613,35 @@ function App() {
                 ? "review"
                 : form === "WhatsApp"
                   ? "send"
-                  : form === "Reschedule"
+                  : interaction
                     ? "follow"
                     : "save",
-          form === "Reschedule"
-            ? "Leads"
-            : form === "Review"
-              ? "Expenses"
-              : form,
-          form === "Quotes" ? { ...v, State: "Completed" } : v,
+          interaction ? "Leads" : form === "Review" ? "Expenses" : form,
+          interaction
+            ? {
+                ...v,
+                Outcome:
+                  form === "Note"
+                    ? "Note"
+                    : form === "Reschedule"
+                      ? "Rescheduled"
+                      : v.Outcome,
+                ...(form === "Contact" && !callbacks.includes(v.Outcome)
+                  ? { Followup: "" }
+                  : {}),
+              }
+            : form === "Leads"
+              ? {
+                  ...v,
+                  After:
+                    (
+                      (e.nativeEvent as SubmitEvent)
+                        .submitter as HTMLButtonElement
+                    )?.value || "",
+                }
+              : form === "Quotes"
+                ? { ...v, State: "Completed" }
+                : v,
         );
       }}
     >
@@ -514,16 +658,26 @@ function App() {
             </small>
           )}
           <h2 id="popup-title" tabIndex={-1}>
-            {pub
-              ? "Request service"
-              : form === "Login"
-                ? "Sign in"
-                : form === "Review"
-                  ? "Review expense"
-                  : form === "WhatsApp"
-                    ? form
-                    : (v.id ? "Edit " : "Add ") +
-                      (singular[form] || form).toLowerCase()}
+            {interaction
+              ? (
+                  {
+                    Contact: "Log follow-up",
+                    Note: "Add note",
+                    Reschedule: "Reschedule",
+                  } as Row
+                )[form] +
+                " · " +
+                get(v.id)?.Customer
+              : pub
+                ? "Request service"
+                : form === "Login"
+                  ? "Sign in"
+                  : form === "Review"
+                    ? "Review expense"
+                    : form === "WhatsApp"
+                      ? form
+                      : (v.id ? "Edit " : "Add ") +
+                        (singular[form] || form).toLowerCase()}
           </h2>
         </div>
         {me && (
@@ -573,9 +727,22 @@ function App() {
       )}
       {form === "Visits" && (
         <p>
-          To submit a report, add the meeting outcome, GPS, photo and bill of
-          materials.
+          Created{" "}
+          {v.created ? new Date(v.created).toLocaleDateString("en-IN") : today}{" "}
+          ·{" "}
+          {v.Status === "Reported"
+            ? "Capture GPS and attach a site photo. Add materials only after meeting the client."
+            : "Set the appointment. The engineer records the actual visit in the report."}
         </p>
+      )}
+      {form === "Challans" && (
+        <p>
+          Dispatch requires at least {data.sop}% collected on a completed
+          quotation.
+        </p>
+      )}
+      {form === "Contact" && !lost && !callbacks.includes(v.Outcome) && (
+        <p>Saving completes this follow-up. Next step is the site visit.</p>
       )}
       {form === "Payroll" && v.Employee && (
         <p>
@@ -595,10 +762,53 @@ function App() {
         </p>
       )}
       <FitGrid variant="fields">
+        {duplicate && (
+          <div className="wide duplicate">
+            Existing customer · {duplicate.Customer} · {duplicate.Code}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                open("");
+                preview(duplicate);
+              }}
+            >
+              Open lead
+            </button>
+            <label>
+              <input
+                type="checkbox"
+                required
+                checked={v.Repeat === "yes"}
+                onChange={(e) =>
+                  edit({ ...v, Repeat: e.target.checked ? "yes" : "" })
+                }
+              />{" "}
+              Separate enquiry
+            </label>
+          </div>
+        )}
         {Object.entries(schema as Row).map(([f, type]) => {
+          if (form === "Challans" && ["Lead", "Quotation"].includes(f))
+            return null;
           if (
-            form === "Challans" &&
-            ["Lead", "Quotation", "Exception"].includes(f)
+            form === "Leads" &&
+            (f === "Stage" ||
+              (!v.id &&
+                ["Address", "Next", "Budget", "Collaborators"].includes(f)))
+          )
+            return null;
+          if (
+            form === "Visits" &&
+            ((v.Status !== "Reported" &&
+              ["Visited at", "Met", "Products", "GPS", "Photo"].includes(f)) ||
+              (f === "Products" && v.Met !== "Yes"))
+          )
+            return null;
+          if (
+            form === "Leads" &&
+            f === "Followup" &&
+            v.id &&
+            v.Step !== "Follow-up"
           )
             return null;
           if (form === "Targets" && f === "Actual" && v.KPI !== "Custom")
@@ -640,6 +850,28 @@ function App() {
               edit((prev) => ({
                 ...prev,
                 [f]: s,
+                ...(f === "Phone" ? { Repeat: "" } : {}),
+                ...(form === "Visits" && f === "Status" && s === "Reported"
+                  ? { "Visited at": prev["Visited at"] || localTime() }
+                  : {}),
+                ...(form === "Visits" && f === "Lead"
+                  ? {
+                      Location: [get(s)?.Address, get(s)?.City]
+                        .filter(Boolean)
+                        .join(", "),
+                      Requirements: get(s)?.Equipment || "",
+                    }
+                  : {}),
+                ...(form === "Installations" && f === "Lead"
+                  ? {
+                      Location: "",
+                      Requirements: "",
+                      Materials: "",
+                      Details: "",
+                      Engineer: "",
+                      ...JSON.parse(get(s)?.JobDefaults || "{}"),
+                    }
+                  : {}),
                 ...(form === "Payroll" &&
                 f === "Month" &&
                 list("Payroll").some(
@@ -655,7 +887,12 @@ function App() {
                       ).join(","),
                     }
                   : {}),
-                ...(f === "Employee" ? { Salary: get(s)?.Salary || "" } : {}),
+                ...(form === "Quotes" && f === "Lead"
+                  ? { Items: get(s)?.BOM || '[["","1","0"]]' }
+                  : {}),
+                ...(f === "Employee" && form === "Payroll"
+                  ? { Salary: get(s)?.Salary || "" }
+                  : {}),
                 ...(f === "Quote"
                   ? { Amount: s ? balance(get(s)).toFixed(2) : "" }
                   : {}),
@@ -667,7 +904,11 @@ function App() {
             id: "field-" + f,
             value: val,
             required:
-              !optional(type) || (form === "Team" && f === "Password" && !v.id),
+              (form === "Visits" &&
+                v.Status === "Reported" &&
+                ["Met", "Visited at"].includes(f)) ||
+              !optional(type) ||
+              (form === "Team" && f === "Password" && !v.id),
             "aria-label": f,
             onChange: (e: any) => change(e.target.value),
           };
@@ -676,7 +917,15 @@ function App() {
               key={f}
               data-type={t}
               className={
-                ["area", "permissions", "items", "gps", "delivery"].includes(t)
+                [
+                  "area",
+                  "bom",
+                  "people",
+                  "permissions",
+                  "items",
+                  "gps",
+                  "delivery",
+                ].includes(t)
                   ? "wide"
                   : ""
               }
@@ -694,11 +943,62 @@ function App() {
                         ? "Quantity received"
                         : "Quantity",
                     Followup: "Next follow-up",
+                    Products: "Bill of materials",
+                    Met: "Met with client",
+                    Assigned: "Assigned employee",
                   } as Row
                 )[f] || f}
                 {props.required ? " *" : ""}
               </label>
-              {form === "Stock" && ["Item", "Unit", "Vendor"].includes(f) ? (
+              {t === "bom" ? (
+                val ? (
+                  <>
+                    <QuoteEditor
+                      bom
+                      value={val}
+                      change={change}
+                      stock={references.filter((r) => r.kind === "Stock")}
+                    />
+                    <button type="button" onClick={() => change("")}>
+                      Clear materials
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => change('[["","1","0"]]')}
+                  >
+                    Add materials
+                  </button>
+                )
+              ) : t === "people" ? (
+                <div className="permissionGrid">
+                  {options("Team")
+                    .filter((e) => e.id !== v.Assigned)
+                    .map((e) => (
+                      <label key={e.id}>
+                        <input
+                          type="checkbox"
+                          checked={val.split(",").includes(e.id)}
+                          onChange={(ev) =>
+                            change(
+                              ev.target.checked
+                                ? [
+                                    ...val.split(",").filter(Boolean),
+                                    e.id,
+                                  ].join(",")
+                                : val
+                                    .split(",")
+                                    .filter((id) => id !== e.id)
+                                    .join(","),
+                            )
+                          }
+                        />
+                        {e.Name}
+                      </label>
+                    ))}
+                </div>
+              ) : form === "Stock" && ["Item", "Unit", "Vendor"].includes(f) ? (
                 <StockInput field={f} v={v} rows={rows} edit={edit} />
               ) : t === "delivery" ? (
                 <DeliveryEditor v={v} edit={edit} rows={references} />
@@ -755,11 +1055,32 @@ function App() {
                   >
                     Capture GPS
                   </button>{" "}
-                  {val}
+                  {val && (
+                    <GPSPoint
+                      value={val}
+                      address={v.Location}
+                      change={change}
+                    />
+                  )}
                 </>
               ) : t === "image" ? (
                 <>
                   {val && <img alt={f} src={val} />}
+                  {form === "Challans" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const file = document.getElementById(
+                          "field-" + f,
+                        ) as HTMLInputElement;
+                        file.setAttribute("capture", "environment");
+                        file.click();
+                        setTimeout(() => file.removeAttribute("capture"), 500);
+                      }}
+                    >
+                      Take photo
+                    </button>
+                  )}
                   <input
                     id={"field-" + f}
                     aria-label={f}
@@ -789,11 +1110,14 @@ function App() {
                 <textarea {...props} />
               ) : t.startsWith("@") ? (
                 <>
-                  <select {...props}>
+                  <select {...props} disabled={!!v.id && f === "Lead"}>
                     <option value="">Select…</option>
                     {options(t.slice(1)).map((x) => (
                       <option key={x.id} value={x.id}>
-                        {name(x)} · {x.id.slice(0, 6)}{" "}
+                        {name(x)} ·{" "}
+                        {x.kind === "Team"
+                          ? x.RoleName || get(x.Role)?.Name || x.Panel
+                          : x.Code || x.id.slice(0, 6)}{" "}
                         {x.kind === "Quotes" && money(balance(x))}
                         {x.kind === "Stock" && quantity(x.Quantity, x.Unit)}
                       </option>
@@ -803,16 +1127,25 @@ function App() {
                     <small>
                       {f === "Quote"
                         ? "No outstanding quotes."
-                        : f === "Employee"
-                          ? "No unpaid active employees for this month."
-                          : f === "Item"
-                            ? "No stock available. Add or restock an item first."
-                            : "No available " + t.slice(1).toLowerCase() + "."}
+                        : f === "Lead" && form === "Visits"
+                          ? "Complete the lead follow-up first. Open scheduled visits to start a report."
+                          : f === "Lead" && form === "Quotes"
+                            ? "Complete a site visit with the client and add materials first."
+                            : f === "Lead" && form === "Installations"
+                              ? "Issue a delivery challan or open an existing installation."
+                              : f === "Employee"
+                                ? "No unpaid active employees for this month."
+                                : f === "Item"
+                                  ? "No stock available. Add or restock an item first."
+                                  : "No available " +
+                                    t.slice(1).toLowerCase() +
+                                    "."}
                     </small>
                   )}
                 </>
               ) : t.includes("|") ? (
                 <select {...props}>
+                  {f === "Met" && <option value="">Select…</option>}
                   {t
                     .split("|")
                     .filter(
@@ -904,6 +1237,18 @@ function App() {
                   ? "Send via WhatsApp"
                   : "Save"}
         </button>
+        {form === "Leads" && !v.id && (
+          <>
+            {can("Leads") && (
+              <button disabled={busy} value="follow">
+                Save & log follow-up
+              </button>
+            )}
+            <button disabled={busy} value="another">
+              Save & add another
+            </button>
+          </>
+        )}
       </footer>
     </form>
   );
@@ -986,6 +1331,13 @@ function App() {
       t = forms[x.kind]?.[k] || "";
     if (t.startsWith("@") && get(value))
       return name(get(value)) + " · " + value.slice(0, 6);
+    if (k === "GPS")
+      return (
+        <>
+          {value.split(" · ")[2] || x.Location}
+          <small>{value.split(" · ").slice(0, 2).join(" · ")}</small>
+        </>
+      );
     if (t.startsWith("image")) return <img src={value} />;
     if (k === "Items")
       return (
@@ -1012,6 +1364,15 @@ function App() {
           </tbody>
         </table>
       );
+    if (k === "Collaborators")
+      return value
+        .split(",")
+        .map((id) => get(id)?.Name)
+        .join(", ");
+    if (k === "Products")
+      return JSON.parse(value)
+        .map((i: string[]) => i[0] + " × " + i[1] + " " + (i[3] || ""))
+        .join(", ");
     if (k === "Tax") return value + "% GST";
     return [
       "Salary",
@@ -1088,12 +1449,12 @@ function App() {
             Online quotation ↗
           </a>
         )}
-        {k === "Leads" && !x.DoneOn && x.Followup && (
+        {k === "Leads" && x.Step === "Follow-up" && x.Followup && (
           <button onClick={() => run("follow", k, { id: x.id })}>
             Mark done
           </button>
         )}
-        {k === "Quotes" && x.State !== "Draft" && can("Challans") && (
+        {k === "Quotes" && x.DispatchOK === "yes" && can("Challans") && (
           <button
             onClick={() => start("Challans", { Lead: x.Lead, Quotation: x.id })}
           >
@@ -1107,7 +1468,15 @@ function App() {
             Create challan
           </button>
         )}
+        {k === "Tasks" && x.Status === "Open" && (
+          <button onClick={() => run("save", k, { ...x, Status: "Done" })}>
+            Mark done
+          </button>
+        )}
         {can(k) &&
+          (k !== "Visits" ||
+            (get(x.Lead)?.LatestVisit === x.id &&
+              ["Visit", "Quotation"].includes(get(x.Lead)?.Step))) &&
           ![
             "Quotes",
             "Payments",
@@ -1121,35 +1490,8 @@ function App() {
               Edit
             </button>
           )}
-        {k === "Leads" &&
-          ["Visits", "Quotes", "Challans", "Installations"]
-            .filter(can)
-            .map((a, i) => (
-              <button
-                key={a}
-                onClick={() =>
-                  start(a, {
-                    Lead: x.id,
-                    ...(a === "Quotes"
-                      ? {
-                          Items: JSON.stringify([
-                            [
-                              list("Visits").find((z) => z.Lead === x.id)?.[
-                                "Bill of materials"
-                              ] || x.Equipment,
-                              "1",
-                              "0",
-                            ],
-                          ]),
-                        }
-                      : {}),
-                  })
-                }
-              >
-                {a}
-              </button>
-            ))}
         {x.Items &&
+          x.Decision !== "Not buying" &&
           x.State !== "Draft" &&
           balance(x) > 0.004 &&
           can("Payments") && (
@@ -1231,7 +1573,8 @@ function App() {
       </p>
     ) : quote && q ? (
       <div className="recordTotals">
-        Total <strong>{money(total(q))}</strong> Balance{" "}
+        {x.ReceiptNo && <span>Collected by {get(x.by)?.Name}</span>}Total{" "}
+        <strong>{money(total(q))}</strong> Balance{" "}
         <strong>{money(balance(q))}</strong>
       </div>
     ) : null;
@@ -1283,8 +1626,9 @@ function App() {
                     : x.kind === "Challans"
                       ? "Delivery challan"
                       : titles[x.kind] || x.kind}{" "}
-              · #{x.id.slice(0, 6)}
+              · {x.ReceiptNo || "#" + x.id.slice(0, 6)}
             </h2>
+            {x.ReceiptNo && <p>Collected by {get(x.by)?.Name}</p>}
             {client && (
               <p>
                 {client.Customer} · {client.Phone} · {client.Address}{" "}
@@ -1327,7 +1671,7 @@ function App() {
                 )
                 .map((k) => (
                   <div key={k} className="detail">
-                    <label>{k}</label>
+                    <label>{k === "Products" ? "Bill of materials" : k}</label>
                     {show(x, k)}
                   </div>
                 ))
@@ -1411,6 +1755,8 @@ function App() {
     sales = page === "Leads";
   const sections: Row = {
     Leads: "Sales",
+    Projects: "Projects",
+    Attendance: "People",
     Stock: "Operations",
     Expenses: "Finance",
     Team: "Administration",
@@ -1419,14 +1765,43 @@ function App() {
     "Overview",
     "Leads",
     "Followups",
+    "Calendar",
+    "Customers",
+    "Visits",
+    "Quotes",
+    "Projects",
+    "Payments",
+    "Challans",
+    "Installations",
+    "Attendance",
     ...Object.keys(forms).filter(
-      (k) => !["Leads", "Departments", "Advances", "PaySettings"].includes(k),
+      (k) =>
+        ![
+          "Visits",
+          "Quotes",
+          "Payments",
+          "Challans",
+          "Installations",
+          "Leads",
+          "Departments",
+          "Advances",
+          "PaySettings",
+          "Tasks",
+        ].includes(k),
     ),
     "Reports",
   ];
   const iconFor = (k: string) =>
-    k === "Followups"
-      ? CalendarClock
+    ["Followups", "Customers", "Calendar", "Attendance", "Projects"].includes(k)
+      ? (
+          {
+            Customers: Users,
+            Projects: Files,
+            Calendar: CalendarClock,
+            Followups: Phone,
+            Attendance: CalendarClock,
+          } as Record<string, typeof Files>
+        )[k]
       : k === "Reports"
         ? Files
         : icons[Object.keys(forms).indexOf(k) + 1];
@@ -1809,240 +2184,313 @@ function App() {
           {overview && demoAvailable && (
             <a href={demoURL}>Open demo workspace</a>
           )}
-          <div className="line title">
-            <div>
-              <h1>
-                {overview
-                  ? "Welcome, " + me.Name
-                  : page === "Payroll" && !can(page)
-                    ? "My payslips"
-                    : titles[page] || page}
-              </h1>
-              <small>
-                {overview
-                  ? date + " · " + co.Name
-                  : team
-                    ? "Team directory, access and monthly pay"
-                    : sales
-                      ? "Track enquiries from first contact to installation"
-                      : co.Name + " · " + me.Panel + " panel"}
-              </small>
-            </div>
-            {!["Analytics", "Reports", "Followups"].includes(page) &&
-              can(overview ? "Leads" : page) && (
-                <button
-                  className="primary"
-                  onClick={() =>
-                    page === "Company"
-                      ? start(page, co)
-                      : start(overview ? "Leads" : page)
-                  }
-                >
-                  {page === "Company" ? <Settings /> : <Plus />}
-                  {page === "Company"
-                    ? "Edit profile"
-                    : overview
-                      ? "New lead"
-                      : "Add " + names[page]}
-                </button>
-              )}
-          </div>
-          {error && !form && <p className="error">{error}</p>}
-          {overview && (
+          {focus && get(focus)?.kind === "Leads" ? (
+            <LeadPage
+              admin={!staff}
+              sop={data.sop}
+              key={focus}
+              {...{
+                x: get(focus),
+                rows,
+                get,
+                can,
+                start,
+                run,
+                preview,
+                status,
+                balance,
+                error,
+                back: () => selectLead(""),
+                demo: data.demo || demo(get(focus)),
+              }}
+            />
+          ) : (
             <>
-              {staff && !permissions(me, rows).length && (
-                <section>
-                  No features assigned yet. The owner can grant access in
-                  Employees.
+              <div className="line title">
+                <div>
+                  <h1>
+                    {overview
+                      ? "Welcome, " + me.Name
+                      : page === "Payroll" && !can(page)
+                        ? "My payslips"
+                        : titles[page] || page}
+                  </h1>
+                  <small>
+                    {overview
+                      ? date + " · " + co.Name
+                      : team
+                        ? "Team directory, access and monthly pay"
+                        : sales
+                          ? leads.filter(
+                              (x) => !["Lost", "Completed"].includes(x.Stage),
+                            ).length + " open leads"
+                          : co.Name + " · " + me.Panel + " panel"}
+                  </small>
+                </div>
+                {![
+                  "Analytics",
+                  "Reports",
+                  "Followups",
+                  "Customers",
+                  "Calendar",
+                  "Projects",
+                  "Attendance",
+                ].includes(page) &&
+                  can(overview ? "Leads" : page) && (
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        page === "Company"
+                          ? start(page, co)
+                          : start(overview ? "Leads" : page)
+                      }
+                    >
+                      {page === "Company" ? <Settings /> : <Plus />}
+                      {page === "Company"
+                        ? "Edit profile"
+                        : overview || sales
+                          ? "New lead"
+                          : page === "Payments"
+                            ? "Collect payment"
+                            : "Add " + names[page]}
+                    </button>
+                  )}
+              </div>
+              {error && !form && <p className="error">{error}</p>}
+              {overview && (
+                <>
+                  {staff && !permissions(me, rows).length && (
+                    <section>
+                      No features assigned yet. The owner can grant access in
+                      Employees.
+                    </section>
+                  )}
+                  {(!staff || permissions(me, rows).length > 0) && (
+                    <ShiftBar {...{ rows, me, run }} />
+                  )}
+                  <Overview {...{ rows, can, nav, balance }} />
+                  {can("Leads") && (
+                    <section className="sales">
+                      <div className="line">
+                        <h3>Sales pipeline</h3>
+                        <button className="link" onClick={() => nav("Leads")}>
+                          All leads <ChevronRight />
+                        </button>
+                      </div>
+                      <div className="pipeline">
+                        {stages.map((s) => {
+                          const count = leads.filter(
+                            (x) => x.Stage === s,
+                          ).length;
+                          return (
+                            <button
+                              key={s}
+                              onClick={() => {
+                                nav("Leads");
+                                filterStage(s);
+                              }}
+                            >
+                              {s}
+                              <b>{count}</b>
+                              <span>
+                                <i
+                                  style={{
+                                    width:
+                                      (count / Math.max(1, leads.length)) *
+                                        100 +
+                                      "%",
+                                  }}
+                                />
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
+                </>
+              )}
+              {page === "Complaints" && (
+                <section className="notice">
+                  <a href={data.url} target="_blank">
+                    Open public complaint form ↗
+                  </a>{" "}
+                  <button
+                    onClick={() => navigator.clipboard.writeText(data.url)}
+                  >
+                    Copy link
+                  </button>{" "}
+                  <a href="/qr" target="_blank">
+                    View QR
+                  </a>
                 </section>
               )}
-              <div className="cards">
-                {[
-                  "Leads",
-                  "Visits",
-                  "Complaints",
-                  "Warranties",
-                  "Expenses",
-                  "Stock",
-                  "Installations",
-                  "Quotes",
-                  "Assignments",
-                  "Challans",
-                  "Payments",
-                  "Payroll",
-                ]
-                  .filter(can)
-                  .slice(0, 4)
-                  .map((k) => {
-                    const Icon = iconFor(k);
-                    return (
-                      <button key={k} onClick={() => nav(k)}>
-                        <Icon />
-                        <span>{titles[k] || k}</span>
-                        <b>{list(k).length}</b>
-                        <small>
-                          {metrics[k] ||
-                            alerts.filter((x) => x.kind === k).length +
-                              " need attention"}
-                        </small>
-                      </button>
-                    );
-                  })}
-              </div>
-              {can("Leads") && (
-                <section className="sales">
-                  <div className="line">
-                    <h3>Sales pipeline</h3>
-                    <button className="link" onClick={() => nav("Leads")}>
-                      All leads <ChevronRight />
+              {page === "Expenses" && (
+                <section className="notice">
+                  Submitted{" "}
+                  {money(all.reduce((a, x) => a + Number(x.Amount), 0))} ·
+                  Awaiting review{" "}
+                  {all.filter((x) => x.Status === "Pending").length}
+                </section>
+              )}
+              {overview && data.myStock?.length > 0 && (
+                <section>
+                  <h3>My assigned stock</h3>
+                  {data.myStock.map((item: Row) => (
+                    <div key={item.id} className="line detail">
+                      <span>
+                        {item.Item}
+                        <small>{item.Customer || "General assignment"}</small>
+                      </span>
+                      <strong>{quantity(item.Quantity, item.Unit)}</strong>
+                    </div>
+                  ))}
+                </section>
+              )}
+              {page === "Stock" && (
+                <section className="notice">
+                  {all.length} items ·{" "}
+                  {all.filter((x) => status(x) === "Low stock").length} low ·{" "}
+                  {all.filter((x) => +x.Quantity === 0).length} out of stock
+                  {can("Assignments") && (
+                    <button onClick={() => nav("Assignments")}>
+                      Stock assignments <ChevronRight />
                     </button>
+                  )}
+                  {can("Challans") && (
+                    <button onClick={() => nav("Challans")}>
+                      Delivery challans <ChevronRight />
+                    </button>
+                  )}
+                </section>
+              )}
+              {page === "Payments" && can(page) ? (
+                <Receipts
+                  rows={references}
+                  get={get}
+                  preview={preview}
+                  balance={balance}
+                  start={start}
+                />
+              ) : page === "Calendar" && can(page) ? (
+                <CalendarView
+                  start={can("Tasks") ? start : undefined}
+                  user={me.id}
+                  collect={
+                    can("Payments")
+                      ? (q) => start("Payments", { Quote: q.id })
+                      : undefined
+                  }
+                  rows={
+                    can("Payments") && !can("Quotes")
+                      ? [
+                          ...rows,
+                          ...data.refs
+                            .filter((r: Row) => r.kind === "Quotes")
+                            .map((r: Row) => ({ ...r, kind: "Balance" })),
+                        ]
+                      : rows
+                  }
+                  get={get}
+                  preview={preview}
+                  balance={balance}
+                />
+              ) : ["Customers", "Projects", "Attendance"].includes(page) &&
+                can(page) ? (
+                <Related
+                  key={page}
+                  {...{ page, rows, me, get, preview, start, can }}
+                />
+              ) : sales ? (
+                <LeadDesk
+                  admin={!staff}
+                  sop={data.sop}
+                  desk={desk}
+                  setDesk={setDesk}
+                  {...{
+                    rows,
+                    get,
+                    me,
+                    can,
+                    start,
+                    preview,
+                    run,
+                    stage,
+                    filterStage,
+                    find,
+                    search,
+                    items: leads.filter((x) => matches(x, search)),
+                    demo: data.demo,
+                  }}
+                />
+              ) : page === "Analytics" ? (
+                can("Analytics") && <Analytics rows={rows} can={can} />
+              ) : (
+                <section id="records">
+                  <div className="line toolbar">
+                    <h3>
+                      {overview
+                        ? "Team overview"
+                        : page === "Payroll" && can("Payroll")
+                          ? "Payroll filters"
+                          : page === "Reports"
+                            ? "Report builder"
+                            : filtered.length + " records"}
+                    </h3>
+                    <div className="search">
+                      <Search />
+                      <input
+                        placeholder={
+                          page === "Warranties"
+                            ? "Phone, serial or customer"
+                            : "Search records"
+                        }
+                        value={search}
+                        onChange={(e) => find(e.target.value)}
+                      />
+                    </div>
+                    {sales && (
+                      <select
+                        aria-label="Stage"
+                        value={stage}
+                        onChange={(e) => filterStage(e.target.value)}
+                      >
+                        <option value="">All stages</option>
+                        {stages.map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    )}
                   </div>
-                  <div className="pipeline">
-                    {stages.map((s) => {
-                      const count = leads.filter((x) => x.Stage === s).length;
-                      return (
-                        <button
-                          key={s}
-                          onClick={() => {
-                            nav("Leads");
-                            filterStage(s);
-                          }}
-                        >
-                          {s}
-                          <b>{count}</b>
-                          <span>
-                            <i
-                              style={{
-                                width:
-                                  (count / Math.max(1, leads.length)) * 100 +
-                                  "%",
-                              }}
-                            />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <Workflows
+                    key={page}
+                    {...{
+                      rows,
+                      items:
+                        page === "Reports"
+                          ? rows.filter((x) => matches(x, search))
+                          : filtered,
+                      search,
+                      get,
+                      name,
+                      can,
+                      canReview,
+                      status,
+                      preview,
+                      start,
+                      run,
+                      page,
+                      month,
+                      setMonth,
+                      table,
+                      share,
+                      claims: data.reimbursements,
+                      isDemo: (x: Row) => data.demo || demo(x),
+                    }}
+                  />
                 </section>
               )}
             </>
-          )}
-          {page === "Complaints" && (
-            <section className="notice">
-              <a href={data.url} target="_blank">
-                Open public complaint form ↗
-              </a>{" "}
-              <button onClick={() => navigator.clipboard.writeText(data.url)}>
-                Copy link
-              </button>{" "}
-              <a href="/qr" target="_blank">
-                View QR
-              </a>
-            </section>
-          )}
-          {page === "Expenses" && (
-            <section className="notice">
-              Submitted {money(all.reduce((a, x) => a + Number(x.Amount), 0))} ·
-              Awaiting review {all.filter((x) => x.Status === "Pending").length}
-            </section>
-          )}
-          {overview && data.myStock?.length > 0 && (
-            <section>
-              <h3>My assigned stock</h3>
-              {data.myStock.map((item: Row) => (
-                <div key={item.id} className="line detail">
-                  <span>
-                    {item.Item}
-                    <small>{item.Customer || "General assignment"}</small>
-                  </span>
-                  <strong>{quantity(item.Quantity, item.Unit)}</strong>
-                </div>
-              ))}
-            </section>
-          )}
-          {page === "Stock" && (
-            <section className="notice">
-              {all.length} items ·{" "}
-              {all.filter((x) => status(x) === "Low stock").length} low ·{" "}
-              {all.filter((x) => +x.Quantity === 0).length} out of stock
-              {can("Assignments") && (
-                <button onClick={() => nav("Assignments")}>
-                  Stock assignments <ChevronRight />
-                </button>
-              )}
-              {can("Challans") && (
-                <button onClick={() => nav("Challans")}>
-                  Delivery challans <ChevronRight />
-                </button>
-              )}
-            </section>
-          )}
-          {page === "Analytics" ? (
-            can("Analytics") && <Analytics rows={rows} can={can} />
-          ) : (
-            <section id="records">
-              <div className="line toolbar">
-                <h3>
-                  {overview
-                    ? "Team overview"
-                    : page === "Payroll" && can("Payroll")
-                      ? "Payroll filters"
-                      : page === "Reports"
-                        ? "Report builder"
-                        : filtered.length + " records"}
-                </h3>
-                <div className="search">
-                  <Search />
-                  <input
-                    placeholder={
-                      page === "Warranties"
-                        ? "Phone, serial or customer"
-                        : "Search records"
-                    }
-                    value={search}
-                    onChange={(e) => find(e.target.value)}
-                  />
-                </div>
-                {sales && (
-                  <select
-                    aria-label="Stage"
-                    value={stage}
-                    onChange={(e) => filterStage(e.target.value)}
-                  >
-                    <option value="">All stages</option>
-                    {stages.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                )}
-              </div>
-              <Workflows
-                key={page}
-                {...{
-                  rows,
-                  items:
-                    page === "Reports"
-                      ? rows.filter((x) => matches(x, search))
-                      : filtered,
-                  search,
-                  get,
-                  name,
-                  can,
-                  canReview,
-                  status,
-                  preview,
-                  start,
-                  run,
-                  page,
-                  month,
-                  setMonth,
-                  table,
-                  share,
-                  claims: data.reimbursements,
-                  isDemo: (x: Row) => data.demo || demo(x),
-                }}
-              />
-            </section>
           )}
         </article>
       </main>

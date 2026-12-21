@@ -13,7 +13,7 @@ const field = {
   Scheduled: "datetime-local",
   Location: "text",
   Requirements: "area",
-  Materials: "area",
+
   Details: "area?",
   GPS: "gps?",
   Photo: "image?",
@@ -33,21 +33,28 @@ export const forms: Record<string, Row> = {
     ...contact,
     Address: "text?",
     Assigned: "@Team?",
+    Collaborators: "people?",
     Followup: "date?",
+
+    Source: "Referral|Website|Phone|Walk-in|IndiaMART|WhatsApp|Other?",
+    Priority: "Warm|Hot|Cold?",
+    Budget: "number?",
+
     Notes: "area?",
-    Stage: stages.join("|"),
+    Stage: [...stages, "Lost"].join("|"),
   },
   Visits: {
     ...field,
     "Visited at": "datetime-local?",
-    Met: "Pending|Yes|No",
-    "Bill of materials": "area?",
+    Met: "Yes|No?",
+    Products: "bom?",
     Status: "Scheduled|Reported",
   },
   Quotes: {
     Lead: "@Leads",
     Items: "items",
     Tax: "18|5",
+    Due: "date?",
     Warranty: "text?",
     Decision: "Undecided|Buying|Not buying",
     Terms: "area?",
@@ -70,14 +77,15 @@ export const forms: Record<string, Row> = {
   },
   Challans: {
     Lead: "@Leads",
-    Quotation: "@Quotes?",
+    Quotation: "@Quotes",
     Lines: "delivery",
     Date: "date",
     Recipient: "text",
     Driver: "text",
     "Vehicle number": "text",
     "Vehicle model": "text",
-    Exception: "text?",
+    "E-way bill": "text?",
+    Photo: "image?",
     Notes: "area?",
   },
   Assignments: {
@@ -90,6 +98,7 @@ export const forms: Record<string, Row> = {
   },
   Installations: {
     ...field,
+    Materials: "area",
     Cost: "number",
     Fitting: "image?",
     Status: "Scheduled|Installed",
@@ -148,6 +157,7 @@ export const forms: Record<string, Row> = {
     Heading: "text",
     Footer: "area?",
     Accent: "color",
+    "Dispatch minimum (%)": "number",
     "Warranty alert days": "number",
   },
   Targets: {
@@ -165,6 +175,16 @@ export const forms: Record<string, Row> = {
     Mode: mode,
     Date: "date",
     Notes: "text?",
+  },
+  Tasks: {
+    Type: "Task|Appointment",
+    Title: "text",
+    Scheduled: "datetime-local",
+    Assigned: "@Team",
+    Lead: "@Leads?",
+    Location: "text?",
+    Details: "area?",
+    Status: "Open|Done|Cancelled",
   },
   PaySettings: { Basis: "Calendar days|26 days|30 days", Rate: "number" },
 };
@@ -235,6 +255,7 @@ export function allowed(u: Row, rows: Row[], kind: string) {
   if (u.Panel === "Admin") return true;
   if (u.Panel !== "Employee") return false;
   const features = permissions(u, rows);
+  if (kind === "Tasks") return features.includes("Leads");
   if (kind === "PaySettings" || kind === "Advances")
     return features.includes("Payroll");
   return (

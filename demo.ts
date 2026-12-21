@@ -142,8 +142,28 @@ export async function demoRecords(
     Mode: "UPI",
   });
   const leads = sampleLeads().map((lead, i) =>
-    add("Leads", { ...lead, Assigned: team[i % 2 ? 2 : 0].id }),
+    add("Leads", {
+      ...lead,
+      Source: ["Phone", "Referral", "IndiaMART"][i % 3],
+      Priority: ["Hot", "Warm", "Cold"][i % 3],
+      Budget: String(
+        [49000, 85000, 17000, 21000, 400000][products.indexOf(lead.Equipment)],
+      ),
+      Contacted: lead.Stage === "Lead" && i > 4 ? "yes" : "",
+      Next: "Call",
+
+      Assigned: team[i % 2 ? 2 : 0].id,
+    }),
   );
+  add("Tasks", {
+    Type: "Appointment",
+    Title: "Confirm equipment requirements",
+    Scheduled: date(0) + "T15:30",
+    Assigned: team[2].id,
+    Lead: leads[0].id,
+    Location: leads[0].Address,
+    Status: "Open",
+  });
   // Placeholders carry a non-URL sample identifier; no bank details or real site photos.
   const sample = (name: string) =>
     QR.toDataURL("DEMO ONLY / " + name, { width: 128 });
@@ -163,7 +183,7 @@ export async function demoRecords(
     const at = stage === 6 ? -i * 9 : stage === 4 ? -38 : -8;
     const gps = "26.8467, 80.9462 · " + date(at) + "T05:30:00Z";
     if (stage >= 1) {
-      const done = stage > 1;
+      const done = stage > 1 || i === 1;
       add("Visits", {
         ...field,
         Scheduled: date(done ? at : [1, 8, 13].indexOf(i) - 1) + "T10:30",
@@ -174,6 +194,10 @@ export async function demoRecords(
               GPS: gps,
               Photo: await sample("Site " + i),
               "Bill of materials": field.Materials,
+              Products: JSON.stringify([
+                [stock[p].Item, "1", "0", stock[p].Unit, stock[p].id],
+                [stock[16].Item, "4", "0", stock[16].Unit, stock[16].id],
+              ]),
             }
           : {}),
       });
@@ -195,7 +219,9 @@ export async function demoRecords(
       if (stage >= 3)
         add("Payments", {
           Quote: q.id,
-          Amount: String(payable(q) * (stage === 3 ? 0.5 : 1)),
+          Amount: String(
+            payable(q) * (stage === 3 ? (i === 3 ? 0.75 : 0.5) : 1),
+          ),
           Mode: i % 2 ? "UPI" : "Bank transfer",
           Reference: "DEMO-PAY-" + (101 + i),
           Date: date(at + 2),

@@ -15,10 +15,12 @@ export function QuoteEditor({
   value,
   change,
   stock,
+  bom = false,
 }: {
   value: string;
   change: (v: string) => void;
   stock: Row[];
+  bom?: boolean;
 }) {
   const items: string[][] = JSON.parse(value);
   function save() {
@@ -105,20 +107,22 @@ export function QuoteEditor({
                 }}
               />
             </label>
-            <label>
-              Rate (₹)
-              <input
-                required
-                type="number"
-                min="0"
-                step="0.01"
-                value={a[2]}
-                onChange={(e) => {
-                  a[2] = e.target.value;
-                  save();
-                }}
-              />
-            </label>
+            {!bom && (
+              <label>
+                Rate (₹)
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={a[2]}
+                  onChange={(e) => {
+                    a[2] = e.target.value;
+                    save();
+                  }}
+                />
+              </label>
+            )}
           </div>
         </div>
       ))}
@@ -149,11 +153,7 @@ export function DeliveryEditor({
   const items = lines(v);
   const old = lines(get(v.id));
   const eligible = (x: Row) =>
-    x.kind === "Quotes" &&
-    x.State !== "Draft" &&
-    (v.Allow === "yes" ||
-      x.id === v.Quotation ||
-      paymentState(x, rows) !== "Unpaid");
+    x.kind === "Quotes" && x.State !== "Draft" && x.DispatchOK === "yes";
   const quotes = rows.filter((x) => eligible(x) && x.Lead === v.Lead);
   const q = get(v.Quotation);
   const pending = q ? quoteLines(q, rows, v.id) : [];
@@ -173,29 +173,6 @@ export function DeliveryEditor({
   return (
     <div className="products">
       <label>
-        <input
-          type="checkbox"
-          checked={v.Allow === "yes"}
-          onChange={(e) =>
-            v.id
-              ? edit({ ...v, Allow: e.target.checked ? "yes" : "" })
-              : edit(
-                  prepareDelivery(
-                    {
-                      ...v,
-                      Allow: e.target.checked ? "yes" : "",
-                      Exception: "",
-                      Lead: "",
-                      Recipient: "",
-                    },
-                    rows,
-                  ),
-                )
-          }
-        />{" "}
-        Include unpaid customers
-      </label>
-      <label>
         Customer
         <select
           aria-label="Lead"
@@ -209,7 +186,7 @@ export function DeliveryEditor({
                 {
                   ...v,
                   Lead,
-                  Exception: "",
+
                   Recipient: get(Lead)?.Customer || "",
                 },
                 rows,
@@ -222,8 +199,7 @@ export function DeliveryEditor({
             .filter(
               (r) =>
                 r.kind === "Leads" &&
-                (v.Allow === "yes" ||
-                  r.id === v.Lead ||
+                (r.id === v.Lead ||
                   rows.some((x) => eligible(x) && x.Lead === r.id)),
             )
             .map((x) => (
@@ -238,10 +214,13 @@ export function DeliveryEditor({
           Source
           <select
             aria-label="Quotation"
+            required
             value={v.Quotation || ""}
             onChange={(e) => edit(prepareDelivery(v, rows, e.target.value))}
           >
-            <option value="">Manual delivery</option>
+            <option value="" disabled>
+              Select quotation
+            </option>
             {quotes.map((r) => (
               <option key={r.id} value={r.id}>
                 Quotation #{r.id.slice(0, 6)} · {r.Date} ·{" "}
@@ -249,17 +228,6 @@ export function DeliveryEditor({
               </option>
             ))}
           </select>
-        </label>
-      )}
-      {v.Lead && (!q || paymentState(q, rows) === "Unpaid") && (
-        <label>
-          Unpaid or manual delivery · exception reason
-          <input
-            aria-label="Exception"
-            required
-            value={v.Exception || ""}
-            onChange={(e) => edit({ ...v, Exception: e.target.value })}
-          />
         </label>
       )}
       {q && (

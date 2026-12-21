@@ -1,0 +1,251 @@
+.tools,
+.chips,
+.contact,
+.viewSwitch {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tools {
+  margin: 14px 0;
+}
+.tools select {
+  width: auto;
+  max-width: 100%;
+}
+.chips button {
+  border-radius: 24px;
+  font-size: 12px;
+  padding: 8px 12px;
+}
+.chips b {
+  opacity: 0.75;
+}
+.chips button[aria-pressed="true"],
+.tools button[aria-pressed="true"] {
+  background: #156658;
+  color: white;
+}
+.viewSwitch {
+  margin-left: auto;
+}
+.desk section {
+  padding: 0;
+}
+.desk .contact a,
+.contact svg {
+  padding: 2px;
+  color: #19685c;
+}
+.desk td {
+  padding: 9px;
+}
+.desk td button {
+  padding: 7px;
+}
+.desk .summary {
+  color: #135e55;
+}
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max(242px, 24%);
+  gap: 14px;
+  overflow-x: auto;
+  align-items: start;
+  padding-bottom: 12px;
+}
+.board > div {
+  background: #edf0f3;
+  padding: 9px;
+  border-radius: 12px;
+  min-height: 200px;
+}
+.board section {
+  margin: 10px 0;
+  overflow: hidden;
+}
+.board button {
+  width: 100%;
+  border: none;
+  border-radius: 0;
+}
+.board .summary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  padding: 13px;
+  color: #1f3041;
+}
+.board section > button + button {
+  border-top: 1px solid var(--edge);
+  color: var(--teal);
+  justify-content: center;
+}
+.due {
+  display: inline-flex;
+  background: #eef2f6;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 5px;
+}
+.due.Today {
+  background: #fff4dd;
+  color: #855206;
+}
+.due.Overdue {
+  background: #ffeded;
+  color: #aa312d;
+}
+.duplicate {
+  padding: 8px;
+  background: #fff3df;
+}
+.duplicate input {
+  width: 16px;
+}
+.desk,
+.leadPage {
+  min-width: 0;
+}
+.desk .wfScroll {
+  overflow: auto;
+}
+.desk .search {
+  background: white;
+}
+.leadPage .tools > div {
+  margin-right: auto;
+}
+@media (max-width: 780px) {
+  .tools .search {
+    width: 100%;
+  }
+  .viewSwitch {
+    margin-left: 0;
+  }
+  .board {
+    grid-auto-columns: 84%;
+  }
+}
+.importBtn {
+  cursor: pointer;
+  background: white;
+  padding: 11px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.importBtn input {
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.importBtn:focus-within {
+  outline: 2px solid teal;
+}
+.cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 800px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.reportBody {
+  min-width: 0;
+  padding: 14px;
+}
+.reportForm .wfGrid.thirds {
+  grid-template-columns: 1fr;
+  align-content: start;
+}
+.reportForm label:has(:checked) {
+  background: #e6f6f2;
+  color: #13594e;
+  border-radius: 6px;
+}
+.reportForm input[type="checkbox"] {
+  flex-shrink: 0;
+}
+@media (min-width: 1160px) {
+  .reportForm {
+    display: grid;
+    grid-template-columns: 225px minmax(0, 1fr);
+  }
+  .desk {
+    position: relative;
+    padding-top: 16px;
+  }
+  .desk > .tools:first-child {
+    position: absolute;
+    right: 136px;
+    top: -48px;
+    margin: 0;
+  }
+  .desk > .tools:first-child small {
+    position: absolute;
+    top: -19px;
+    right: 0;
+  }
+  .desk .importBtn {
+    display: inline-flex;
+    align-items: center;
+    height: 41px;
+    margin: 0;
+  }
+  .board {
+    grid-auto-columns: max(222px, calc((100% - 42px) / 4));
+  }
+  .board .summary {
+    padding: 10px;
+  }
+  .board .line strong {
+    font-size: 13px;
+  }
+  .board .line small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 949px) {
+  .reportForm .wfGrid.thirds {
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  }
+}
+.trend > div {
+  display: flex;
+  justify-content: space-around;
+  gap: 5px;
+  margin-top: 14px;
+  overflow: auto;
+}
+.trend > div > div {
+  text-align: center;
+  min-width: 56px;
+}
+.trend > div > div > div {
+  height: 84px;
+  border-bottom: 1px solid var(--edge);
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+}
+.trend i {
+  width: 18px;
+  background: #248978;
+  border-radius: 4px 4px 0 0;
+}
+.trend i + i {
+  background: #d99021;
+}
+.trend strong {
+  font-size: 12px;
+}
+.trend h3 {
+  margin: 0;
+}
+.trend small {
+  margin-top: 6px;
+}

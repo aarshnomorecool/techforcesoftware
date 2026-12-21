@@ -94,7 +94,18 @@ try {
           : title === "Warranties"
             ? page.locator(".summary").last()
             : page.locator(".summary").first();
+      if (title === "Leads") {
+        await page.getByText("New lead", { exact: true }).click();
+        await check("New lead " + width);
+        await page.keyboard.press("Escape");
+      }
       await row.click();
+      if (title === "Leads") {
+        await page
+          .locator(".leadPage")
+          .getByText("Edit", { exact: true })
+          .click();
+      }
       await check(title + width, title === "Warranties" && width !== 844);
       if (title === "Warranties" && width === 1280) {
         await page.emulateMedia({ media: "print" });

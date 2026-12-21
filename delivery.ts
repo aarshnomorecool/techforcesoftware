@@ -1,4 +1,3 @@
-import { paymentState } from "./business";
 import type { Row } from "./model";
 export const rounded = (n: number) => Number(n.toFixed(9));
 export function lines(r?: Row): Row[] {
@@ -45,9 +44,7 @@ export function prepareDelivery(v: Row, rows: Row[], selection?: string): Row {
         x.kind === "Quotes" &&
         x.Lead === v.Lead &&
         x.State !== "Draft" &&
-        (v.Allow === "yes" ||
-          selection === x.id ||
-          paymentState(x, rows) !== "Unpaid"),
+        x.DispatchOK === "yes",
     )
     .sort(
       (a, b) =>

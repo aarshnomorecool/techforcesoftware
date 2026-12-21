@@ -86,7 +86,7 @@ try {
   await page.screenshot({ path: "dashboard.png" });
   await page.locator(".pipeline button").nth(1).click();
   assert.equal(await page.locator(".summary").count(), 3);
-  await page.locator("select").selectOption("");
+  await page.locator(".chips button").first().click();
   assert.equal(await page.locator(".summary").count(), 18);
   await page.mouse.move(0, 0);
   await page.getByPlaceholder("Search records").fill("Noida");
@@ -95,7 +95,14 @@ try {
   await page.screenshot({ path: "leads.png" });
   await page.locator(".summary").first().click();
   assert.equal(await page.locator('a[href*="wa.me"]').count(), 0);
-  await page.locator(".paper .line button").last().click();
+  await page.locator(".leadPage").getByText("Back", { exact: true }).click();
+  await page.getByRole("button", { name: "Pipeline", exact: true }).click();
+  assert.equal(await page.locator(".board .summary").count(), 18);
+  await page.screenshot({ path: "board.png" });
+  await page.locator(".board .summary").first().click();
+  await page.locator(".leadPage").getByText("Back", { exact: true }).click();
+  assert.equal(await page.locator(".board .summary").count(), 18);
+  await page.getByRole("button", { name: "List", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= 390),
@@ -113,7 +120,35 @@ try {
   await page.getByText("Generate report").click();
   assert.equal(await page.locator("#records tbody tr").count(), 36);
   await tab("Follow-ups");
-  assert.equal(await page.locator(".follow .summary").count(), 18);
+  assert.equal(
+    await page.locator(".follow .summary").count(),
+    initial.rows.filter((x) => x.kind === "Leads" && x.Step === "Follow-up")
+      .length,
+  );
+  await tab("Calendar");
+  assert.ok((await page.locator(".tiles button").count()) >= 28);
+  await page.screenshot({ path: "calendar.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 390),
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByText("Add task or appointment").click();
+  await page
+    .getByLabel("Title", { exact: true })
+    .fill("Inspect mounting points");
+  await page.getByText("Save", { exact: true }).click();
+  await page
+    .locator(".dayPlan")
+    .getByText(/Inspect mounting points/)
+    .click();
+  await page.getByText("Mark done", { exact: true }).click();
+  await page
+    .locator(".dayPlan")
+    .getByText(/Done · Inspect mounting points/)
+    .waitFor();
+  await page.getByLabel("Next month").click();
+  await page.getByLabel("Previous month").click();
   await tab("Warranties");
   const card = initial.rows.find((x) => x.kind === "Warranties");
   await page
@@ -125,6 +160,14 @@ try {
   assert.equal(
     await page.getByLabel("Status", { exact: true }).inputValue(),
     "Reported",
+  );
+  await page.keyboard.press("Escape");
+  await page.locator(".wfTabs").getByText("Reports", { exact: true }).click();
+  await page.getByText("Create quotation", { exact: true }).first().click();
+  assert.equal(await page.locator("form .product").count(), 2);
+  assert.equal(
+    await page.locator("form .product").nth(1).getByLabel("Qty").inputValue(),
+    "4",
   );
   await page.keyboard.press("Escape");
   await tab("Inventory");
@@ -183,14 +226,17 @@ try {
     Driver: "Amit",
     "Vehicle number": "UP 77",
     "Vehicle model": "Ace",
-    Exception: "Approved exception",
   };
   async function vehicle() {
     for (const [key, val] of Object.entries(transport))
       await page.getByLabel(key, { exact: true }).fill(val);
   }
   await page.getByLabel("Lead", { exact: true }).selectOption({ index: 1 });
-  await page.getByLabel("Quotation", { exact: true }).selectOption("");
+  assert.ok(await page.getByLabel("Quotation", { exact: true }).inputValue());
+  assert.equal(await page.getByText("Include unpaid customers").count(), 0);
+  while (await page.getByLabel("Remove item").count())
+    await page.getByLabel("Remove item").first().click();
+  await page.locator("form").getByText("Add item", { exact: true }).click();
   await page
     .getByLabel("Item", { exact: true })
     .selectOption(
@@ -210,6 +256,13 @@ try {
   assert.match(await page.locator(".summary").innerText(), /45 m/);
   await tab("Quotations");
   await page.locator(".summary").filter({ hasText: "Unpaid" }).first().click();
+  assert.equal(await page.getByText("Create challan").count(), 0);
+  await page.keyboard.press("Escape");
+  await page
+    .locator(".summary")
+    .filter({ hasText: "Zoya Siddiqui" })
+    .first()
+    .click();
   await page.getByText("Create challan").click();
   assert.equal(await page.locator(".product").count(), 2);
   assert.equal(
@@ -255,26 +308,98 @@ try {
     /5 units/,
   );
   await tab("Payments");
-  await page.getByText("Add payment", { exact: true }).click();
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.screenshot({ path: "payments.png" });
+  await page
+    .getByPlaceholder("Customer, receipt, collector…")
+    .fill(initial.rows.find((r) => r.ReceiptNo).ReceiptNo);
+  assert.equal(await page.locator(".receiptBook tbody tr").count(), 1);
+  await page.getByText("Collect payment", { exact: true }).click();
   assert.equal(
     await page.getByLabel("Quote", { exact: true }).locator("option").count(),
     6,
   );
   await page.locator("form .line button").first().click();
   await tab("Dashboard");
-  await page.getByText("New lead").click();
+  await page.getByText("New lead", { exact: true }).click();
   await page.locator("form input").nth(0).fill("Test client");
   await page.locator("form input").nth(1).fill("9876543210");
   await page.locator("form input").nth(2).fill("Delhi");
   await page.getByText("Save", { exact: true }).click();
-  await page.locator("aside button").nth(1).click();
-  await page.getByText("Test client").click();
-  await page.locator(".actions").getByText("Quotes").click();
+  await page.locator(".leadPage h1").getByText("Test client").waitFor();
+  await page.screenshot({ path: "workspace.png" });
+  await page.getByText("Log follow-up", { exact: true }).click();
+  await page.getByLabel("Remark", { exact: true }).fill("Call after lunch");
+  await page.getByText("Save", { exact: true }).click();
+  await page.getByText("Add visit", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByText("Log follow-up", { exact: true }).count(),
+    0,
+  );
+  await page
+    .locator(".caseTabs")
+    .getByText("Follow-ups", { exact: true })
+    .click();
+  await page.locator(".logEntry").getByText("Call after lunch").waitFor();
+  await page.getByText("Add visit", { exact: true }).click();
+  await page.getByLabel("Engineer", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Scheduled", { exact: true }).fill("2026-12-02T10:00");
+  await page.getByText("Save", { exact: true }).click();
+  await page.getByText("Start report", { exact: true }).click();
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 26.84, longitude: 80.94 });
+  const report = async (met) => {
+    await page.locator("#field-Met").selectOption(met);
+    await page.getByText("Capture GPS", { exact: true }).click();
+    await page.locator(".geo").waitFor();
+    await page
+      .getByLabel("Photo", { exact: true })
+      .setInputFiles("dashboard.png");
+    await page.locator("form img").waitFor();
+  };
+  await report("No");
+  assert.equal(
+    await page.getByText("Add materials", { exact: true }).count(),
+    0,
+  );
+  await page.getByText("Save", { exact: true }).click();
+  await page.getByText("Reschedule visit", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByText("Create quotation", { exact: true }).count(),
+    0,
+  );
+  await page.getByText("Reschedule visit", { exact: true }).click();
+  await page.getByLabel("Scheduled", { exact: true }).fill("2026-12-03T11:00");
+  await page.getByText("Save", { exact: true }).click();
+  await page.getByText("Start report", { exact: true }).click();
+  await report("Yes");
+  await page.getByText("Add materials", { exact: true }).click();
+  await page.getByPlaceholder("Description").fill("Custom fitting");
+  await page.getByText("Save", { exact: true }).click();
+  await page.getByText("Create quotation", { exact: true }).click();
   await page.getByLabel("Tax", { exact: true }).selectOption("18");
   await page.locator("form input[type=number]").nth(1).fill("100");
   await page.getByText("Save", { exact: true }).click();
   await page.locator("form").waitFor({ state: "hidden" });
-  console.log("Browser login, lead and quotation OK");
+  await page.locator(".caseTabs").getByText("Overview").click();
+  await page.screenshot({ path: "workspace.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "lead-phone.png" });
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 390),
+  );
+  await page.setViewportSize({ width: 1400, height: 900 });
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".milestones").getByText("Completed").click();
+  await page.getByLabel("Quote", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByLabel("Amount", { exact: true }).inputValue(),
+    "118.00",
+  );
+  await page.keyboard.press("Escape");
+  console.log(
+    "Browser login, lead, missed visit, successful report, quotation and payment redirect OK",
+  );
   let cookie = "",
     rev;
   async function call(action, kind, values = {}, fail = false) {
@@ -315,6 +440,33 @@ try {
   const Date = "2026-12-01",
     Mode = "UPI",
     Phone = "9876543210";
+  await call("punch", "Team", { Event: "In" });
+  await call("load");
+  await call("punch", "Team", { Event: "In" }, true);
+  await call("punch", "Team", { Event: "Out" });
+  await call("load");
+  const imported = {
+    Phone: "9988776655",
+    Customer: "Spreadsheet client",
+    City: "Mumbai",
+    Equipment: "Heat pump",
+  };
+  await call(
+    "import",
+    "Leads",
+    { Batch: JSON.stringify([imported, imported]) },
+    true,
+  );
+  assert.ok(
+    !(await call("load")).some((x) => x.Customer === imported.Customer),
+  );
+  await call("import", "Leads", { Batch: JSON.stringify([imported]) });
+  assert.ok(
+    (await call("load")).some(
+      (x) => x.Customer === imported.Customer && x.Code,
+    ),
+  );
+  await save("Leads", { ...imported, Stage: "Lead" }, true);
   const draft = await save("Quotes", {
     Lead,
     Items: '[["","1",""]]',
@@ -366,9 +518,20 @@ try {
     (await call("load")).find((x) => x.id === Lead).Stage,
     "Payment",
   );
-  const partial = await save("Challans", dispatchQuote);
+  await save("Challans", { ...dispatchQuote, Exception: "bypass" }, true);
+  await save("Payments", { Quote: complete.id, Amount: "137", Date, Mode });
+  const settings = owner.find((x) => x.kind === "Company");
+  await save("Company", { ...settings, "Dispatch minimum (%)": "80" });
+  await save("Challans", dispatchQuote, true);
+  await save("Company", { ...settings, "Dispatch minimum (%)": "70" });
+  const partial = await save("Challans", {
+    ...dispatchQuote,
+    "E-way bill": "Test EWB",
+    Photo: owner.find((x) => x.kind === "Visits" && x.Photo).Photo,
+  });
+  assert.ok(partial.Photo && partial["E-way bill"] === "Test EWB");
   assert.equal(partial.PaymentAtIssue, "Partial");
-  await save("Payments", { Quote: complete.id, Amount: "200", Date, Mode });
+  await save("Payments", { Quote: complete.id, Amount: "63", Date, Mode });
   const edited = await save("Challans", { ...partial, Driver: "Alternate" });
   assert.equal(edited.PaymentAtIssue, "Paid");
   assert.equal(JSON.parse(edited.History)[0].Driver, transport.Driver);
@@ -377,10 +540,22 @@ try {
     "4",
   );
   await save("Quotes", draft, true);
-  await call("follow", "Leads", { id: Lead });
-  assert.ok((await call("load")).find((x) => x.id === Lead).DoneOn);
-  await call("follow", "Leads", { id: Lead, Followup: "2099-05-01" });
-  assert.equal((await call("load")).find((x) => x.id === Lead).DoneOn, "");
+  await call("follow", "Leads", { id: Lead }, true);
+  const fresh = (await call("load")).find(
+    (x) => x.Customer === imported.Customer,
+  );
+  await call("follow", "Leads", { id: fresh.id, Followup: "2099-05-01" });
+  assert.equal((await call("load")).find((x) => x.id === fresh.id).DoneOn, "");
+  await call("follow", "Leads", { id: fresh.id });
+  assert.equal(
+    (await call("load")).find((x) => x.id === fresh.id).Step,
+    "Visit",
+  );
+  await save(
+    "Quotes",
+    { Lead: fresh.id, Items: '[["Bypass","1","20"]]', Tax: "18", Date },
+    true,
+  );
   assert.equal(
     (
       await save("Expenses", {
@@ -411,7 +586,15 @@ try {
   ).id;
   await save(
     "Challans",
-    { ...transport, Lead, Item, Quantity: "6", Recipient: "A", Date },
+    {
+      ...transport,
+      Lead,
+      Quotation: complete.id,
+      Item,
+      Quantity: "6",
+      Recipient: "A",
+      Date,
+    },
     true,
   );
   await save(
@@ -430,6 +613,7 @@ try {
   await save("Challans", {
     ...transport,
     Lead,
+    Quotation: complete.id,
     Item,
     Quantity: "3",
     Recipient: "A",
@@ -493,6 +677,7 @@ try {
   assert.equal(await count(), "0");
   const issued = {
     ...transport,
+    Quotation: complete.id,
     Lead,
     Recipient: "Test",
     Date,
@@ -616,6 +801,25 @@ try {
     (await call("load")).find((x) => x.kind === "Complaints").Status,
     "Open",
   );
+  const dispatchedLead = (await call("load")).find((x) => x.id === Lead);
+  assert.equal(dispatchedLead.Step, "Installation");
+  const defaults = JSON.parse(dispatchedLead.JobDefaults);
+  assert.match(defaults.Materials, /Pipe/);
+  assert.match(defaults.Location, /Delhi/);
+  const job = {
+    ...defaults,
+    Lead,
+    Cost: "10",
+    Scheduled: Date + "T10:00",
+    Status: "Installed",
+    GPS: "26.84, 80.94 · test · Site address",
+  };
+  await save("Installations", job, true);
+  await save("Installations", { ...job, Fitting: partial.Photo });
+  assert.equal(
+    (await call("load")).find((x) => x.id === Lead).Step,
+    "Completed",
+  );
   const switchRole = async (username) => {
     await page.request.post(url + "/api", { data: { action: "logout" } });
     const response = await page.request.post(url + "/api", {
@@ -654,6 +858,42 @@ try {
   );
   assert.equal(accounts.refs.length, 0);
   assert.equal(await page.locator("nav button").count(), 1);
+  const accountant = owner.find((x) => x.Username === "riya");
+  await save("Team", {
+    ...accountant,
+    AccessMode: "Custom",
+    Permissions: "Payments",
+  });
+  await page.reload();
+  await tab("Payments");
+  const scope = await (
+    await page.request.post(url + "/api", { data: { action: "load" } })
+  ).json();
+  assert.ok(!scope.rows.some((r) => r.kind === "Quotes"));
+  const unpaid = scope.refs.find(
+    (q) => q.kind === "Quotes" && q.PaymentState === "Unpaid",
+  );
+  assert.ok(!unpaid.Items && unpaid.Total);
+  await page.getByText("Collect payment", { exact: true }).click();
+  await page.getByLabel("Quote", { exact: true }).selectOption(unpaid.id);
+  await page.getByLabel("Amount", { exact: true }).fill("1");
+  await page.getByText("Save", { exact: true }).click();
+  await page
+    .locator(".receiptBook tbody tr")
+    .filter({ hasText: accountant.Name })
+    .first()
+    .waitFor();
+  await page
+    .locator(".receiptBook tbody tr")
+    .filter({ hasText: accountant.Name })
+    .first()
+    .locator(".summary")
+    .click();
+  await page
+    .getByText(/Collected by Riya/)
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
   const sales = await switchRole("manoj");
   for (const k of ["Leads", "Visits", "Quotes", "Installations"])
     assert.ok(sales.rows.some((x) => x.kind === k));
@@ -666,6 +906,8 @@ try {
       .count()) > 0,
   );
   const worker = await switchRole("employee");
+  assert.ok(!worker.rows.some((x) => x.kind === "Quotes"));
+  assert.equal(await page.locator('nav button[title="Quotations"]').count(), 0);
   await page.getByText("My assigned stock").waitFor();
   assert.ok(worker.rows.some((x) => x.kind === "Stock"));
   assert.ok(

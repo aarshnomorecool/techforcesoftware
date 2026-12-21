@@ -1,0 +1,499 @@
+.caseFile section,
+.planner,
+.receiptBook,
+.accountList {
+  padding: 0;
+  overflow: hidden;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.caseFile .crumb,
+.caseButtons,
+.calendarTools,
+.caseTabs,
+.payFilters {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.caseFile .crumb {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+.crumb button {
+  background: none;
+  border: none;
+  padding: 4px;
+  color: var(--teal);
+}
+.identityTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 22px;
+}
+.identityTop h1 {
+  margin: 0;
+}
+.identityTop small {
+  margin-top: 5px;
+  display: block;
+}
+.contactLinks {
+  margin-top: 16px;
+  color: var(--teal);
+}
+.contactLinks strong {
+  font-size: 18px;
+  color: var(--ink);
+  margin-right: 6px;
+}
+.contactLinks a {
+  padding: 9px;
+}
+.leadFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  padding: 19px 22px;
+  border-top: 1px solid var(--edge);
+  gap: 16px;
+}
+.leadFacts small {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  margin-bottom: 5px;
+}
+.leadFacts strong {
+  font-weight: 500;
+  font-size: 15px;
+}
+.milestones {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  border-top: 1px solid var(--edge);
+  padding: 22px 9px;
+}
+.milestones button {
+  font-size: 13px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: flex-start;
+  padding: 3px;
+  color: #657384;
+  border: none;
+  background: none;
+  white-space: normal;
+}
+.milestones button:before {
+  position: absolute;
+  content: "";
+  background: #dae1e6;
+  width: 100%;
+  height: 2px;
+  right: 50%;
+  top: 21px;
+}
+.milestones button:first-child:before {
+  display: none;
+}
+.milestones span {
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  border: 1px solid #ccd6df;
+  background: white;
+  border-radius: 100%;
+  width: 37px;
+  height: 37px;
+  margin-bottom: 7px;
+}
+.milestones .finished,
+.milestones .present {
+  color: var(--ink);
+}
+.milestones .finished span,
+.milestones .finished:before,
+.milestones .present:before {
+  background: var(--teal);
+  color: white;
+  border-color: var(--teal);
+}
+.milestones .present span {
+  color: var(--teal);
+  border: 2px solid;
+  box-shadow:
+    0 0 0 5px #cbefe6,
+    0 0 14px #6bcbb4;
+}
+.milestones button:hover b {
+  color: var(--teal);
+  text-decoration: underline;
+}
+.milestones small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.caseTabs {
+  margin: 17px 0;
+  gap: 1px;
+  border-bottom: 1px solid var(--edge);
+}
+.caseTabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+.caseTabs button[aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.casePair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.casePair h3,
+.caseRecords h3,
+.receiptBook > .line,
+.accountList h3 {
+  padding: 15px 20px;
+  margin: 0;
+}
+.casePair .leadFacts {
+  grid-template-columns: 1fr 1fr;
+}
+.caseHint,
+.logEntry,
+.casePair section > .caseButtons,
+.accountList > .line,
+.caseRecords p,
+.casePair p,
+.receiptBook p {
+  padding: 13px 20px;
+  border-top: 1px solid var(--edge);
+  margin: 0;
+}
+.caseHint {
+  background: var(--mint);
+  color: var(--teal);
+}
+.logEntry small,
+.receiptBook small,
+.geo small {
+  display: block;
+}
+.caseRecords .summary {
+  grid-template-columns: 1fr auto;
+}
+.wfGrid.follow.activeFollow {
+  grid-template-columns: repeat(4, minmax(205px, 1fr));
+  overflow: auto;
+}
+.followArchive {
+  background: white;
+  padding: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.followArchive summary {
+  cursor: pointer;
+}
+.buckets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.buckets button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  padding: 16px;
+  white-space: normal;
+  box-shadow: var(--shadow);
+}
+.buckets b {
+  font-size: 22px;
+}
+.buckets small {
+  grid-column: 1/-1;
+}
+.buckets button[aria-pressed="true"] {
+  background: var(--mint);
+  border-color: var(--teal);
+}
+.payFilters {
+  margin: 18px 0;
+  align-items: flex-end;
+}
+.payFilters label:first-child {
+  flex: 1;
+  min-width: 210px;
+}
+.payFilters label :is(input, select) {
+  display: block;
+  margin-top: 5px;
+  min-height: 43px;
+}
+.accountList {
+  margin-bottom: 14px;
+  max-height: 300px;
+  overflow: auto;
+}
+.accountList .line {
+  flex-wrap: wrap;
+}
+.receiptBook {
+  overflow: auto;
+}
+.receiptBook h3 {
+  margin: 0;
+}
+.receiptBook table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.receiptBook :is(td, th) {
+  text-align: left;
+  padding: 13px 17px;
+  border-top: 1px solid var(--edge);
+}
+.receiptBook th {
+  background: #f7f8fa;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.receiptBook :is(td, th):last-child {
+  text-align: right;
+  font-weight: 600;
+}
+.receiptBook .summary {
+  padding: 0;
+  color: var(--teal);
+  border: none;
+  font-weight: 600;
+  display: block;
+}
+.calendarTools {
+  padding: 15px;
+}
+.calendarTools h3 {
+  margin: 0;
+}
+.calendarTools :is(input, select) {
+  width: auto;
+  max-width: 100%;
+}
+.plannerLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(245px, 26%);
+  border-top: 1px solid var(--edge);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--edge);
+  gap: 1px;
+  align-content: start;
+}
+.tiles > b,
+.tiles > span {
+  background: #f7f8fa;
+  text-align: center;
+  padding: 9px 0;
+  color: var(--muted);
+}
+.tiles button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  border: none;
+  gap: 3px;
+  border-radius: 0;
+  min-height: 99px;
+  padding: 7px;
+  font-size: 12px;
+}
+.tiles button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--teal);
+  background: var(--mint);
+}
+.tiles .now b {
+  background: var(--teal);
+  color: white;
+  border-radius: 20px;
+  padding: 1px 6px;
+}
+.tiles button span,
+.dayPlan button span {
+  display: block;
+  max-width: 100%;
+  border-radius: 4px;
+  padding: 3px 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.tiles em {
+  font-style: normal;
+  color: var(--muted);
+}
+.taskEvent {
+  background: #fff0cf;
+  color: #825715;
+}
+.cashEvent {
+  background: #daf5e9;
+  color: #145f4a;
+}
+.dueEvent {
+  background: #ffe5e5;
+  color: #a12929;
+}
+.fieldEvent {
+  background: #e7eefb;
+  color: #34548e;
+}
+.dayPlan {
+  border-left: 1px solid var(--edge);
+  padding: 15px;
+  max-height: 660px;
+  overflow: auto;
+}
+.dayPlan button {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  white-space: normal;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 0;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid var(--edge);
+  font-weight: 400;
+}
+.dayPlan small svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.geo {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+}
+@media (max-width: 1120px) {
+  .plannerLayout {
+    grid-template-columns: 1fr;
+  }
+  .dayPlan {
+    border-top: 1px solid var(--edge);
+  }
+}
+@media (max-width: 780px) {
+  .milestones {
+    overflow: auto;
+    grid-template-columns: repeat(8, 92px);
+  }
+  .casePair {
+    grid-template-columns: 1fr;
+  }
+  .caseTabs {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .caseTabs button {
+    flex: none;
+  }
+  .identityTop,
+  .leadFacts {
+    padding: 14px;
+  }
+  .buckets {
+    gap: 4px;
+  }
+  .buckets button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .buckets small {
+    font-size: 11px;
+  }
+  .tiles button {
+    min-height: 65px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    padding: 4px;
+  }
+  .tiles button b {
+    width: 100%;
+  }
+  .tiles button span {
+    font-size: 0;
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    background: currentColor;
+  }
+  .tiles em {
+    font-size: 0;
+  }
+  .calendarTools {
+    gap: 5px;
+    padding: 8px;
+  }
+  .calendarTools input {
+    max-width: 46%;
+  }
+}
+
+.payFilters label:first-child input {
+  width: 100%;
+}
+.caseFile .milestones small {
+  margin: 0;
+}
+.planner,
+.collections {
+  margin-top: 16px;
+}
+.tiles em {
+  background: none;
+  padding: 0;
+}
+.caseFile .caseTabs button[aria-pressed="true"] {
+  border-bottom: 2px solid var(--teal);
+  color: var(--teal);
+}
+.caseFile .caseTabs button[aria-pressed="false"] {
+  border-bottom: 2px solid transparent;
+}
+.caseFile .caseTabs button {
+  transition: none;
+}
+.geo a {
+  white-space: normal;
+}

@@ -1,4 +1,20 @@
-import { pay, productKey, paymentState, metricModules } from "./business";
+import {
+  flow,
+  minimum,
+  sopKey,
+  eligible,
+  received,
+  jobDefaults,
+  localTime,
+  callbacks,
+} from "./flow";
+import {
+  digits,
+  pay,
+  productKey,
+  paymentState,
+  metricModules,
+} from "./business";
 import express from "express";
 import { Pool } from "pg";
 import { PGlite } from "@electric-sql/pglite";
@@ -8,6 +24,7 @@ import { demoRecords } from "./demo";
 import { migrateAccess } from "./access";
 import { lines, reconcile, rounded } from "./delivery";
 import {
+  permissions,
   forms,
   allowed,
   optional,
@@ -84,6 +101,32 @@ if (!(await query("SELECT id FROM workspace")).length) {
 const [workspace] = await query("SELECT * FROM workspace WHERE id=1");
 const initialRows: Row[] = workspace.records;
 const before = JSON.stringify(initialRows);
+let serial = Math.max(
+  1000,
+  ...initialRows
+    .filter((r) => r.Code?.startsWith("LD-"))
+    .map((r) => +r.Code.slice(3) || 0),
+);
+for (const r of initialRows)
+  if (r.kind === "Leads") r.Code ||= "LD-" + ++serial;
+const receiptNo = (n: number) => "RC-" + String(n).padStart(6, "0");
+let receiptCount = 0;
+for (const r of [...initialRows].reverse()) {
+  if (r.kind === "Payments") {
+    receiptCount++;
+    r.ReceiptNo ||= receiptNo(receiptCount);
+  }
+  if (r.kind === "Company") r[sopKey] ||= "70";
+  if (
+    r.kind === "Visits" &&
+    r.Met === "Yes" &&
+    !r.Products &&
+    (r["Bill of materials"] || r.Materials)
+  )
+    r.Products = JSON.stringify([
+      [r["Bill of materials"] || r.Materials, "1", "0"],
+    ]);
+}
 migrateAccess(initialRows);
 if (!initialRows.some((r) => r.kind === "Departments"))
   for (const Name of [
@@ -290,14 +333,38 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
       });
     }
     if (action === "login" || action === "load") {
+      const leadFields = (l: Row) => {
+        const { step, visit, job, quote } = flow(l, rows);
+        return {
+          Step: step,
+          ...(step === "Follow-up" ? {} : { Followup: "", Next: "" }),
+          ...(permit("Visits") ? { LatestVisit: visit?.id || "" } : {}),
+          ...(permit("Installations") && step === "Installation" && !job
+            ? { JobDefaults: JSON.stringify(jobDefaults(l, rows)) }
+            : {}),
+          ...(permit("Payments") || permit("Quotes") || permit("Challans")
+            ? { ActiveQuote: quote?.id || "" }
+            : {}),
+          ...(permit("Quotes") && step === "Quotation"
+            ? { BOM: visit?.Products || "" }
+            : {}),
+        };
+      };
+      const quoteFields = (q: Row) => ({
+        PaymentState: paymentState(q, rows),
+        DispatchOK: eligible(q, rows) ? "yes" : "no",
+      });
       const visible = rows
         .filter(
           (r) =>
             !staff ||
+            (r.kind === "Attendance" && (r.by === u.id || payroll)) ||
+            (r.kind === "Announcement" && !!permissions(u, rows).length) ||
             (r.kind === "Team" &&
               (r.id === u.id ||
                 [
                   "Leads",
+                  "Payments",
                   "Visits",
                   "Complaints",
                   "Installations",
@@ -325,6 +392,8 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
                 id: r.id,
                 kind: r.kind,
                 Name: r.Name,
+                CalendarAccess: allowed(r, rows, "Tasks") ? "yes" : "no",
+                RoleName: rows.find((x) => x.id === r.Role)?.Name || r.Panel,
                 Access: r.Access,
                 Panel: r.Panel,
                 ...(payroll && r.Panel === "Employee"
@@ -336,6 +405,20 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
       const refs: Row[] = [];
       if (staff) {
         for (const r of rows) {
+          if (
+            r.kind === "Company" &&
+            permit("Payments") &&
+            !visible.some((x) => x.id === r.id)
+          )
+            visible.push({
+              id: r.id,
+              kind: r.kind,
+              Name: r.Name,
+              Phone: r.Phone,
+              Address: r.Address,
+              Logo: r.Logo,
+              Accent: r.Accent,
+            } as any);
           if (
             r.kind === "Leads" &&
             !permit("Leads") &&
@@ -353,12 +436,19 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
               id: r.id,
               kind: r.kind,
               Customer: r.Customer,
+              ...leadFields(r),
               City: r.City,
+              ...(permit("Visits")
+                ? { Address: r.Address, Equipment: r.Equipment }
+                : {}),
             });
           if (
             r.kind === "Stock" &&
             !permit("Stock") &&
-            (permit("Challans") || permit("Assignments") || permit("Quotes"))
+            (permit("Challans") ||
+              permit("Assignments") ||
+              permit("Quotes") ||
+              permit("Visits"))
           )
             refs.push({
               id: r.id,
@@ -378,7 +468,10 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
               id: r.id,
               kind: r.kind,
               Lead: r.Lead,
-              PaymentState: paymentState(r, rows),
+              ...quoteFields(r),
+              Decision: r.Decision,
+              Date: r.Date,
+              Due: r.Due,
               ...(permit("Payments") ? { Total: String(payable(r)) } : {}),
               ...(permit("Challans")
                 ? {
@@ -413,14 +506,17 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
         ).map((x: any) => [x.token, x.seen]),
       );
       res.json({
+        sop: minimum(rows),
         rows: visible.map((x: any) =>
-          x.kind === "Quotes"
-            ? {
-                ...x,
-                PaymentState: paymentState(x, rows),
-                Seen: seen.get(x.ShareToken),
-              }
-            : x,
+          x.kind === "Leads"
+            ? { ...x, ...leadFields(x) }
+            : x.kind === "Quotes"
+              ? {
+                  ...x,
+                  ...quoteFields(x),
+                  Seen: seen.get(x.ShareToken),
+                }
+              : x,
         ),
         myStock:
           staff && (permit("Installations") || permit("Visits"))
@@ -499,7 +595,11 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
     if (pub) check(kind === "Complaints" && !id);
     else {
       check(rev === state.rev, "Records changed. Refresh and retry.");
-      check(allowed(u, rows, kind) && (!id || old));
+      check(
+        (allowed(u, rows, kind) ||
+          (action === "punch" && kind === "Team" && !id)) &&
+          (!id || old),
+      );
       if (staff && kind === "Expenses" && old)
         check(
           review && old.by !== u.id,
@@ -512,16 +612,148 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
       by: old?.by || u?.id || "public",
       created: old?.created || new Date().toISOString(),
     };
-    if (action === "follow") {
-      check(old && kind === "Leads");
-      if (values.Followup) {
+    if (action === "import" && kind === "Leads") {
+      const batch = JSON.parse(values.Batch);
+      check(
+        Array.isArray(batch) && batch.length > 0 && batch.length <= 500,
+        "Choose 1–500 leads",
+      );
+      let counter = Math.max(
+        1000,
+        ...rows
+          .filter((x) => x.kind === "Leads")
+          .map((x) => Number(x.Code?.slice(3)) || 0),
+      );
+      for (const item of batch) {
+        const lead: Row = {
+          ...r,
+          id: randomUUID(),
+          Code: "LD-" + ++counter,
+          Stage: "Lead",
+          Assigned: u.id,
+          Next: "Call",
+          Followup: day(),
+          Priority: "Warm",
+          Source: "Other",
+        };
+        for (const k of [
+          "Customer",
+          "Phone",
+          "City",
+          "Equipment",
+          "Source",
+          "Priority",
+          "Budget",
+          "Notes",
+          "Followup",
+        ]) {
+          const v = String(item[k] || "").trim();
+          if (v) lead[k] = v.slice(0, 1000);
+        }
+        const tel = digits(lead.Phone).slice(-10);
         check(
-          /^\d{4}-\d\d-\d\d$/.test(values.Followup) && values.Followup >= day(),
+          lead.Customer &&
+            lead.City &&
+            tel.length >= 7 &&
+            /^\+?[0-9 -]{7,20}$/.test(lead.Phone) &&
+            forms.Leads.Equipment.split("|").includes(lead.Equipment),
+          "Check customer, phone, city and equipment on " + lead.Code,
+        );
+        check(
+          !rows.some(
+            (x) => x.kind === "Leads" && digits(x.Phone).slice(-10) === tel,
+          ),
+          "Duplicate phone for " + lead.Customer + ". No leads imported.",
+        );
+        check(
+          !lead.Budget || (Number.isFinite(+lead.Budget) && +lead.Budget >= 0),
+          "Invalid budget",
+        );
+        check(
+          new Date(lead.Followup).toISOString().slice(0, 10) === lead.Followup,
+          "Use YYYY-MM-DD dates",
+        );
+        for (const k of ["Priority", "Source"])
+          check(
+            forms.Leads[k].replace("?", "").split("|").includes(lead[k]),
+            "Invalid " + k,
+          );
+        rows.unshift(lead);
+      }
+    } else if (action === "punch" && kind === "Team") {
+      const shift = rows.find(
+        (x) => x.kind === "Attendance" && x.by === u.id && x.Date === day(),
+      );
+      if (shift) {
+        check(!shift.Out && values.Event === "Out", "Already punched");
+        shift.Out = r.created;
+      } else {
+        check(values.Event === "In", "Punch in first");
+        rows.unshift({ ...r, kind: "Attendance", Date: day(), In: r.created });
+      }
+    } else if (action === "announce" && kind === "Company") {
+      check(
+        !staff && String(values.Message || "").trim(),
+        "Enter an announcement",
+      );
+      rows.unshift({
+        ...r,
+        kind: "Announcement",
+        Message: String(values.Message).slice(0, 1500),
+      });
+    } else if (action === "follow") {
+      if (!old || kind !== "Leads") throw Error("Select a lead");
+      const text = (k: string) =>
+        String(values[k] || "")
+          .trim()
+          .slice(0, 2000);
+      const outcome =
+        text("Outcome") || (values.Followup ? "Rescheduled" : "Completed");
+      const lost = ["Not interested", "Purchased elsewhere", "Lost"].includes(
+        outcome,
+      );
+      const note = text("Remark");
+      if (!["Note", "Reopened"].includes(outcome))
+        check(
+          flow(old, rows).step === "Follow-up",
+          "Follow-up already complete. Open the next step.",
+        );
+      const date = callbacks.includes(outcome) ? text("Followup") : "";
+      if (callbacks.includes(outcome)) check(date, "Choose a follow-up date");
+      if (date)
+        check(
+          /^\d{4}-\d\d-\d\d$/.test(date) &&
+            date >= day() &&
+            new Date(date).toISOString().slice(0, 10) === date,
           "Choose today or later",
         );
-        old!.Followup = values.Followup;
-        old!.DoneOn = "";
-      } else old!.DoneOn = day();
+      if (lost) {
+        check(note, "Add a lost reason");
+        old.Previous = old.Stage;
+        old.Stage = "Lost";
+      }
+      if (outcome === "Reopened") {
+        check(old.Stage === "Lost");
+        old.Stage = old.Previous || "Lead";
+      }
+      if (outcome !== "Note") {
+        old.DoneOn = date || outcome === "Reopened" ? "" : day();
+        old.Followup = date || (outcome === "Reopened" ? day() : "");
+        old.Time = "";
+        old.Next = date ? "Call" : "";
+        if (!["Rescheduled", "Reopened"].includes(outcome))
+          old.Contacted = "yes";
+      }
+      old.Journal = JSON.stringify([
+        {
+          Outcome: outcome,
+          Remark: note,
+          Next: date && !lost ? "Call · " + date : "",
+          by: u.id,
+          created: new Date().toISOString(),
+        },
+        ...JSON.parse(old.Journal || "[]"),
+      ]);
     } else if (action === "decision") {
       check(
         old &&
@@ -529,6 +761,8 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
           old.State === "Completed" &&
           forms.Quotes.Decision.split("|").includes(values.Decision),
       );
+      if (values.Decision === "Not buying")
+        check(!received(old!, rows), "This quotation already has receipts");
       old!.Decision = values.Decision;
     } else if (action === "return") {
       if (!old || kind !== "Assignments" || old.Status !== "Assigned")
@@ -585,6 +819,15 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
         values.Status = "Open";
         values.Engineer = "";
       }
+      if (kind === "Leads") values.Stage = old?.Stage || "Lead";
+      if (kind === "Company") values[sopKey] ??= old?.[sopKey] || "70";
+      if (kind === "Visits") {
+        if (values.Status !== "Reported") {
+          values.Met = "";
+          values["Visited at"] = "";
+        }
+        if (values.Met !== "Yes") values.Products = "";
+      }
       if (kind === "Quotes") values.Decision ??= "Undecided";
       if (kind === "Team") values.AccessMode ??= "Role";
       if (kind === "Stock" && old && old.Unit !== values.Unit) {
@@ -621,6 +864,12 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
               (t === "image" ? 3000000 : t === "delivery" ? 100000 : 10000),
           "Check " + key,
         );
+        if (t === "datetime-local")
+          check(
+            /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v) &&
+              Number.isFinite(Date.parse(v)),
+            "Check " + key,
+          );
         if (t === "month")
           check(/^\d{4}-(0[1-9]|1[012])$/.test(v), "Invalid month");
         if (t === "number")
@@ -653,6 +902,39 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
             rows.some((x) => x.kind === t.slice(1) && x.id === v),
             "Check " + key,
           );
+        if (t === "people")
+          check(
+            v
+              .split(",")
+              .every((id) =>
+                rows.some((x) => x.kind === "Team" && x.id === id),
+              ),
+            "Check team members",
+          );
+        if (t === "bom") {
+          const products = JSON.parse(v);
+          check(
+            Array.isArray(products) &&
+              products.length &&
+              products.every(
+                (i) =>
+                  Array.isArray(i) &&
+                  i.length >= 3 &&
+                  i.length <= 5 &&
+                  i.every((v: unknown) => typeof v === "string") &&
+                  i[0].trim() &&
+                  Number.isFinite(+i[1]) &&
+                  +i[1] > 0 &&
+                  (!i[4] ||
+                    i[4] === "service" ||
+                    rows.some(
+                      (x) =>
+                        x.kind === "Stock" && x.id === i[4] && x.Unit === i[3],
+                    )),
+              ),
+            "Check materials and units",
+          );
+        }
         if (t === "items") {
           const items = JSON.parse(v);
           check(
@@ -681,6 +963,16 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
         }
         r[key] = v;
       }
+      if (kind === "Tasks")
+        check(
+          rows.some(
+            (x) =>
+              x.id === r.Assigned &&
+              allowed(x, rows, "Tasks") &&
+              x.Access === "Active",
+          ),
+          "Select an active employee with leads access",
+        );
       if (kind === "Team" || kind === "Roles") {
         if (r.Permissions)
           check(
@@ -716,8 +1008,76 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
           );
       }
       if (kind === "Company" || kind === "PaySettings") check(old);
-      if (kind === "Leads" && old?.Followup === r.Followup && old?.DoneOn)
-        r.DoneOn = old.DoneOn;
+      if (kind === "Company")
+        check(
+          +r[sopKey] > 0 &&
+            +r[sopKey] <= 100 &&
+            /^\d+(\.\d{1,2})?$/.test(r[sopKey]),
+          "Set the dispatch minimum above 0 and up to 100%",
+        );
+      if (["Visits", "Quotes", "Installations", "Challans"].includes(kind)) {
+        const parent = rows.find((x) => x.id === r.Lead)!;
+        check(!old || old.Lead === r.Lead, "Cannot change the lead");
+        check(parent.Stage !== "Lost", "Reopen this lead first");
+        const state = flow(parent, rows);
+        if (kind === "Visits") {
+          check(
+            (state.step === "Visit" ||
+              (old && state.step === "Quotation" && r.Met === "Yes")) &&
+              (old
+                ? state.visit?.id === old.id
+                : state.visit?.Status !== "Scheduled"),
+            "Complete the follow-up or open the current site visit",
+          );
+          check(
+            old?.Status !== "Reported" || r.Status === "Reported",
+            "Cannot undo a report",
+          );
+        }
+        if (kind === "Quotes")
+          check(
+            state.met &&
+              ["Quotation", "Payment"].includes(state.step) &&
+              (!state.quote || !received(state.quote, rows)),
+            "Report a successful client meeting before quoting. Paid orders are locked.",
+          );
+        if (kind === "Installations")
+          check(
+            state.order &&
+              (old
+                ? old.Status !== "Installed" || r.Status === "Installed"
+                : !state.job),
+            "Issue a delivery challan first or open the existing installation",
+          );
+      }
+      if (kind === "Leads") {
+        const phone = digits(r.Phone).slice(-10);
+        check(phone.length >= 7, "Enter a valid phone number");
+        if (!old || digits(old.Phone).slice(-10) !== phone)
+          check(
+            values.Repeat === "yes" ||
+              !rows.some(
+                (x) =>
+                  x.kind === "Leads" && digits(x.Phone).slice(-10) === phone,
+              ),
+            "Phone already exists. Open the customer or confirm a new enquiry.",
+          );
+        r.Code =
+          old?.Code ||
+          "LD-" +
+            (1 +
+              Math.max(
+                1000,
+                ...rows
+                  .filter((x) => x.kind === "Leads")
+                  .map((x) => Number(x.Code?.slice(3)) || 0),
+              ));
+        for (const k of ["Journal", "Contacted", "Previous"])
+          if (old?.[k]) r[k] = old[k];
+      }
+      if (kind === "Leads" && old?.DoneOn) r.DoneOn = old.DoneOn;
+      if (kind === "Quotes" && values.State !== "Draft")
+        check(payable(r) > 0, "Enter a positive quotation total");
       if (kind === "Quotes") {
         r.State = values.State === "Draft" ? "Draft" : "Completed";
         if (r.State === "Completed") r.ShareToken = randomUUID();
@@ -795,15 +1155,32 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
           r.reviewer = u.id;
         }
       }
-      if (kind === "Visits" && r.Status === "Reported")
+      if (kind === "Visits" && r.Status === "Reported") {
         check(
-          r.Met !== "Pending" && r.GPS && r.Photo && r["Bill of materials"],
-          "Add meeting outcome, GPS, site photo and materials",
+          r.Met && r.GPS && r.Photo,
+          "Add meeting outcome, GPS and site photo",
         );
+        if (r.Met === "Yes") check(r.Products, "Add the bill of materials");
+        r["Visited at"] ||= localTime();
+        check(
+          /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r["Visited at"]) &&
+            Number.isFinite(Date.parse(r["Visited at"])) &&
+            r["Visited at"] <= localTime(),
+          "Check the actual visit date and time",
+        );
+      }
       if (kind === "Installations" && r.Status === "Installed")
         check(r.Fitting && r.GPS, "Fitting photo and GPS required");
       if (kind === "Payments") {
         const q = rows.find((x) => x.id === r.Quote)!;
+        check(
+          q.Decision !== "Not buying" &&
+            rows.find((x) => x.id === q.Lead)?.Stage !== "Lost",
+          "This quotation is closed",
+        );
+        r.ReceiptNo = receiptNo(
+          1 + rows.filter((x) => x.kind === "Payments").length,
+        );
         check(
           q.State !== "Draft" &&
             +r.Amount > 0 &&
@@ -877,15 +1254,13 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
           (x) => x.kind === "Quotes" && x.id === r.Quotation,
         );
         check(
-          !quote || quote.State !== "Draft",
-          "Complete the quotation first",
+          quote && quote.Lead === r.Lead && eligible(quote, rows),
+          "Collect at least " +
+            minimum(rows) +
+            "% of this quotation before dispatch",
         );
-        r.PaymentAtIssue = quote ? paymentState(quote, rows) : "Unpaid";
-        check(
-          r.PaymentAtIssue !== "Unpaid" || r.Exception,
-          "Unpaid delivery requires an exception reason",
-        );
-        if (r.PaymentAtIssue !== "Unpaid") r.Exception = "";
+        r.PaymentAtIssue = paymentState(quote!, rows);
+        r.SOP = String(minimum(rows));
         const { History, ...snapshot } = old || {};
         r.History = JSON.stringify(
           old ? [snapshot, ...JSON.parse(History || "[]")] : [],
@@ -925,7 +1300,11 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
         Challans: 4,
         Installations: r.Status === "Installed" ? 6 : 5,
       };
-      if (lead && next[kind] > stages.indexOf(lead.Stage))
+      if (
+        lead &&
+        lead.Stage !== "Lost" &&
+        next[kind] > stages.indexOf(lead.Stage)
+      )
         lead.Stage = stages[next[kind]];
       rows = rows.filter((x) => x.id !== r.id);
       rows.unshift(r);
@@ -944,7 +1323,7 @@ app.post("/api", express.json({ limit: "15mb" }), async (req, res) => {
       [JSON.stringify(rows), state.rev],
     );
     check(saved.length, "Concurrent change. Please retry.");
-    res.json({ ticket: r.id.slice(0, 8) });
+    res.json({ ticket: r.id.slice(0, 8), ...(!pub ? { id: r.id } : {}) });
   } catch (e: any) {
     res.status(400).json({ error: e.message });
   }

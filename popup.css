@@ -365,6 +365,8 @@
     border: none;
     cursor: pointer;
   }
+  .overlay .fields [data-type="people"],
+  .overlay .fields [data-type="bom"],
   .overlay .fields [data-type="permissions"],
   .overlay .fields .permissionGrid,
   .overlay .fields [data-type="delivery"],
@@ -372,6 +374,8 @@
   .overlay .fields .products {
     display: contents;
   }
+  .overlay [data-type="people"] > label,
+  .overlay [data-type="bom"] > label,
   .overlay [data-type="permissions"] > label,
   .overlay [data-type="items"] > label,
   .overlay [data-type="delivery"] > label,

@@ -4,7 +4,11 @@ export const productKey = (s: string) =>
   s.trim().replace(/\s+/g, " ").toLowerCase();
 export const digits = (s: string) => (s || "").replace(/\D/g, "");
 export const dateOf = (r: Row) =>
-  r.Date || r.Scheduled?.slice(0, 10) || r.created?.slice(0, 10) || "";
+  r.Date ||
+  r["Visited at"]?.slice(0, 10) ||
+  r.Scheduled?.slice(0, 10) ||
+  r.created?.slice(0, 10) ||
+  "";
 export const monthStep = (m: string, n: number) => {
   const d = new Date(m + "-01");
   d.setUTCMonth(d.getUTCMonth() + n);
@@ -19,7 +23,9 @@ export function paymentState(q: Row, rows: Row[]) {
   return !paid ? "Unpaid" : amount(paid) >= payable(q) ? "Paid" : "Partial";
 }
 export function schedule(r: Row, today = day()) {
-  return r.DoneOn || r.Stage === "Completed"
+  return r.DoneOn ||
+    (r.Stage && r.Stage !== "Lead") ||
+    (r.Step && r.Step !== "Follow-up")
     ? "Done"
     : !r.Followup
       ? "Unscheduled"

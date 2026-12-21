@@ -322,6 +322,15 @@ export function RecordView({
     fields.sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   }
   const info = fields.flatMap(([k, t]) => {
+    if (k === "Products" && x.Products)
+      return JSON.parse(x.Products).map((a: string[], i: number) =>
+        render(
+          "Material " + (i + 1),
+          a[0] + " × " + a[1] + " " + (a[3] || ""),
+          true,
+          "product" + i,
+        ),
+      );
     if (k === "Items" && x.Items)
       return JSON.parse(x.Items).map(([a, b, c, u]: string[], i: number) =>
         render(
@@ -399,7 +408,7 @@ export function RecordView({
         </span>
         <div className="headText">
           <small>
-            {title} · #{x.id.slice(0, 6)}
+            {title} · {x.ReceiptNo || "#" + x.id.slice(0, 6)}
           </small>
           <h2 tabIndex={-1} id="popup-title">
             {heading}
